@@ -11,7 +11,7 @@ npm install
 npm start
 ```
 
-Open the local URL printed by Angular CLI. The current UI is a frontend demo: cart and pool changes live in browser memory and reset on refresh. Firebase authentication, Firestore persistence, trusted group transactions, and live merchant data are not connected yet.
+The app uses hosted Firebase Authentication and Firestore on the free Spark plan. Cart, pool, host and pickup actions use Firestore transactions validated by server-enforced rules. Start the web app with `npm --prefix web start`. Follow [Firebase setup](docs/firebase-setup.md) for shared deployment and emulator commands.
 
 ## Existing Gemini prototype
 
@@ -20,7 +20,7 @@ The repository also contains TypeScript modules for Gemini-assisted cart request
 ## Suggested next implementation steps
 
 1. Agree on callable interfaces, catalog fields, pool states, and pickup-point contracts.
-2. Connect Firebase Auth and Firestore using emulator-backed development and restrictive rules.
-3. Move pool joins and order state transitions into validated callable functions with atomic claims and idempotency.
+2. Review the CartSync hosted project configuration with teammates.
+3. Validate the hosted access rules and approved catalog before pilot access.
 4. Connect the existing Gemini proposal flow to the authoritative catalog and require user confirmation.
 5. Add pickup and settlement flows after the multi-user lifecycle works end to end.

@@ -1,0 +1,171 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function own(uid) { return signedIn() && request.auth.uid == uid; }
+    // The shared demo ships these six approved products. Extend validation with the catalog.
+    function validLine(items, id) {
+      return !(id in items) || (items[id] is int && items[id] > 0 && items[id] <= 100
+        && get(/databases/$(database)/documents/catalog/$(id)).data.available == true
+        && get(/databases/$(database)/documents/catalog/$(id)).data.merchantId == 'demo-store');
+    }
+    function validItems(items) {
+      return items is map && items.keys().hasOnly(['milk','bread','bananas','chips','coffee','soap'])
+        && validLine(items,'milk') && validLine(items,'bread') && validLine(items,'bananas')
+        && validLine(items,'chips') && validLine(items,'coffee') && validLine(items,'soap');
+    }
+    function lineTotal(items, id) {
+      return id in items ? items[id] * get(/databases/$(database)/documents/catalog/$(id)).data.pricePaise : 0;
+    }
+    function total(items) {
+      return lineTotal(items,'milk') + lineTotal(items,'bread') + lineTotal(items,'bananas')
+        + lineTotal(items,'chips') + lineTotal(items,'coffee') + lineTotal(items,'soap');
+    }
+    function lobbyMatches(id, group) {
+      let lobby = getAfter(/databases/$(database)/documents/lobby/$(id)).data;
+      return lobby.state == group.state && lobby.members == group.memberIds.size()
+        && lobby.subtotalPaise == group.subtotalPaise && lobby.goal == group.capacity
+        && lobby.pickupPointId == group.pickupPointId && lobby.merchantId == group.merchantId
+        && lobby.expiresAt == group.expiresAt;
+    }
+    match /users/{uid} {
+      allow read: if own(uid);
+      allow create: if own(uid) && request.resource.data.keys().hasOnly(['displayName','createdAt','updatedAt'])
+        && request.resource.data.displayName is string && request.resource.data.displayName.size() <= 100
+        && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+      match /requests/{id} {
+        allow read: if own(uid);
+        allow create: if own(uid) && request.resource.data.keys().hasOnly(['productId','delta','version','createdAt'])
+          && request.resource.data.createdAt == request.time
+          && getAfter(/databases/$(database)/documents/carts/$(uid)).data.lastRequestId == id
+          && getAfter(/databases/$(database)/documents/carts/$(uid)).data.version == request.resource.data.version;
+      }
+    }
+    match /carts/{uid} {
+      allow read: if own(uid);
+      function mutation() {
+        let next = request.resource.data;
+        let previous = resource == null ? {} : resource.data;
+        let receipt = getAfter(/databases/$(database)/documents/users/$(uid)/requests/$(next.lastRequestId)).data;
+        return own(uid) && next.keys().hasOnly(['uid','items','version','lastRequestId','updatedAt'])
+          && next.uid == uid && next.updatedAt == request.time && validItems(next.items)
+          && next.version == previous.get('version',0) + 1
+          && previous.get('activeGroupId','') == ''
+          && !exists(/databases/$(database)/documents/users/$(uid)/requests/$(next.lastRequestId))
+          && receipt.version == next.version && receipt.createdAt == request.time
+          && receipt.delta in [-1,1]
+          && next.items.diff(previous.get('items',{})).affectedKeys().hasOnly([receipt.productId])
+          && next.items.get(receipt.productId,0) == previous.get('items',{}).get(receipt.productId,0) + receipt.delta;
+      }
+      function membershipChange() {
+        let next = request.resource.data;
+        let beforeId = resource.data.get('activeGroupId','');
+        let afterId = next.get('activeGroupId','');
+        let groupId = beforeId == '' ? afterId : beforeId;
+        let group = getAfter(/databases/$(database)/documents/groups/$(groupId)).data;
+        return own(uid) && next.diff(resource.data).affectedKeys().hasOnly(['activeGroupId','updatedAt'])
+          && next.updatedAt == request.time && groupId != ''
+          && ((beforeId == '' && afterId == groupId && uid in group.memberIds
+              && group.memberCarts[uid].items == resource.data.items && group.state == 'OPEN')
+            || (afterId == '' && beforeId == groupId && !(uid in group.memberIds)
+              && group.state in ['OPEN','CANCELLED']));
+      }
+      function completedCart() {
+        let groupId = resource.data.activeGroupId;
+        let before = get(/databases/$(database)/documents/groups/$(groupId)).data;
+        let after = getAfter(/databases/$(database)/documents/groups/$(groupId)).data;
+        return signedIn() && before.hostId == request.auth.uid && before.state == 'READY'
+          && after.state == 'COMPLETED' && uid in before.memberIds
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['items','activeGroupId','updatedAt'])
+          && request.resource.data.items == {} && !('activeGroupId' in request.resource.data)
+          && request.resource.data.updatedAt == request.time;
+      }
+      allow create: if mutation();
+      allow update: if mutation() || membershipChange() || completedCart();
+    }
+    match /catalog/{id} { allow read: if signedIn(); }
+    match /pickupPoints/{id} { allow read: if signedIn(); }
+    match /groups/{id} {
+      allow read: if signedIn() && (request.auth.uid in resource.data.memberIds || resource.data.hostId == request.auth.uid);
+      function createGroup() {
+        let data = request.resource.data;
+        let uid = request.auth.uid;
+        let cart = get(/databases/$(database)/documents/carts/$(uid)).data;
+        return data.keys().hasOnly(['hostId','memberIds','memberCarts','merchantId','pickupPointId','capacity','state','subtotalPaise','collected','expiresAt','createdAt','updatedAt'])
+          && data.hostId == uid && data.memberIds == [uid] && data.memberCarts.keys().hasOnly([uid])
+          && data.memberCarts[uid] == {'items':cart.items,'subtotalPaise':total(cart.items)}
+          && validItems(cart.items) && cart.items.size() > 0 && cart.get('activeGroupId','') == ''
+          && data.subtotalPaise == total(cart.items) && data.merchantId == 'demo-store'
+          && data.capacity == 5 && data.state == 'OPEN' && data.collected == {}
+          && data.createdAt == request.time && data.updatedAt == request.time
+          && data.expiresAt > request.time && data.expiresAt <= request.time + duration.value(31,'m')
+          && get(/databases/$(database)/documents/pickupPoints/$(data.pickupPointId)).data.active == true
+          && getAfter(/databases/$(database)/documents/carts/$(uid)).data.activeGroupId == id
+          && lobbyMatches(id,data);
+      }
+      function joinGroup() {
+        let data = request.resource.data;
+        let old = resource.data;
+        let uid = request.auth.uid;
+        let cart = get(/databases/$(database)/documents/carts/$(uid)).data;
+        return old.state == 'OPEN' && old.expiresAt > request.time && !(uid in old.memberIds)
+          && data.diff(old).affectedKeys().hasOnly(['memberIds','memberCarts','subtotalPaise','updatedAt'])
+          && data.memberIds.toSet() == old.memberIds.toSet().union([uid].toSet())
+          && data.memberIds.size() == old.memberIds.size() + 1 && data.memberIds.size() <= old.capacity
+          && data.memberCarts.diff(old.memberCarts).affectedKeys().hasOnly([uid])
+          && data.memberCarts[uid] == {'items':cart.items,'subtotalPaise':total(cart.items)}
+          && validItems(cart.items) && cart.items.size() > 0 && cart.get('activeGroupId','') == ''
+          && data.subtotalPaise == old.subtotalPaise + total(cart.items)
+          && getAfter(/databases/$(database)/documents/carts/$(uid)).data.activeGroupId == id;
+      }
+      function leaveGroup() {
+        let data = request.resource.data;
+        let old = resource.data;
+        let uid = request.auth.uid;
+        return old.state == 'OPEN' && uid in old.memberIds && (old.hostId != uid || old.memberIds.size() == 1)
+          && data.diff(old).affectedKeys().hasOnly(['memberIds','memberCarts','subtotalPaise','state','updatedAt'])
+          && data.memberIds.toSet() == old.memberIds.toSet().difference([uid].toSet())
+          && data.memberIds.size() == old.memberIds.size() - 1
+          && data.memberCarts.diff(old.memberCarts).affectedKeys().hasOnly([uid]) && !(uid in data.memberCarts)
+          && data.subtotalPaise == old.subtotalPaise - old.memberCarts[uid].subtotalPaise
+          && data.state == (old.hostId == uid ? 'CANCELLED' : 'OPEN')
+          && get(/databases/$(database)/documents/carts/$(uid)).data.activeGroupId == id
+          && getAfter(/databases/$(database)/documents/carts/$(uid)).data.get('activeGroupId','') == '';
+      }
+      function hostAction() {
+        let data = request.resource.data;
+        let old = resource.data;
+        let collected = data.get('collected',{});
+        return old.hostId == request.auth.uid && (
+          (data.diff(old).affectedKeys().hasOnly(['state','updatedAt']) && (
+            (old.state == 'OPEN' && data.state == 'ORDERED' && old.memberIds.size() > 0)
+            || (old.state == 'ORDERED' && data.state == 'READY')
+            || (old.state == 'READY' && data.state == 'COMPLETED'
+              && collected.keys().hasAll(old.memberIds) && collected.values().hasOnly([true]))))
+          || (old.state == 'READY' && data.diff(old).affectedKeys().hasOnly(['collected','updatedAt'])
+            && collected.keys().hasOnly(old.memberIds) && collected.keys().hasAll(old.get('collected',{}).keys())
+            && collected.values().hasOnly([true])));
+      }
+      allow create: if signedIn() && createGroup();
+      allow update: if signedIn() && request.resource.data.updatedAt == request.time
+        && (joinGroup() || leaveGroup() || hostAction()) && lobbyMatches(id,request.resource.data);
+    }
+    match /lobby/{id} {
+      allow read: if signedIn();
+      function matchesGroup() {
+        let data = request.resource.data;
+        let group = getAfter(/databases/$(database)/documents/groups/$(id)).data;
+        return lobbyMatches(id,group) && data.updatedAt == request.time;
+      }
+      allow create: if signedIn() && matchesGroup()
+        && getAfter(/databases/$(database)/documents/groups/$(id)).data.hostId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['place','pickupPointId','merchantId','members','goal','state','subtotalPaise','expiresAt','createdAt','updatedAt'])
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.place == get(/databases/$(database)/documents/pickupPoints/$(request.resource.data.pickupPointId)).data.label;
+      allow update: if signedIn() && matchesGroup()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members','state','subtotalPaise','updatedAt']);
+    }
+    match /ledger/{id} { allow read: if signedIn() && resource.data.uid == request.auth.uid; }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

@@ -5,6 +5,20 @@
   --muted: #78847d;
   --line: #e5e9e3;
 }
+.auth-overlay { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; background: #f1f4ed; }
+.create-pool-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 26px; }
+.create-pool-actions p { width: 100%; font-size: 12px; color: #78847d; }
+.order-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 22px; margin-top: 20px; border: 1px solid #dce5d5; border-radius: 12px; background: white; }
+.order-actions strong { width: 100%; font-size: 13px; }
+.order-actions button { border: 1px solid #dce5d5; background: #edf3e9; padding: 10px; border-radius: 8px; color: #215b43; }
+.auth-card { width: min(100%, 450px); padding: 42px; border: 1px solid #dce5d5; border-radius: 22px; background: white; box-shadow: 0 20px 80px #173f3210; }
+.auth-card h1 { font-size: 32px; line-height: 1.2; margin: 32px 0 15px; letter-spacing: -1px; }
+.auth-card p { color: #78847d; line-height: 1.7; font-size: 14px; }
+.auth-card .hero-button { width: 100%; margin: 25px 0 18px; padding: 16px; }
+.auth-card small { display: block; color: #78847d; font-size: 11px; }
+.account-error { color: #aa4230 !important; margin-top: 16px !important; }
+.account-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 90; padding: 15px; background: #fff0df; color: #763c22; font-size: 13px; }
+.account-banner button { margin-left: 15px; border: 0; background: none; color: inherit; text-decoration: underline; }
 
 [hidden] { display: none !important; }
 button { cursor: pointer; transition: background .18s, transform .18s; }

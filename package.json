@@ -3,11 +3,23 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=24"},
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "test": "node --test tests/*.test.ts",
     "demo": "node src/cli.ts --fixture",
     "extract": "node src/cli.ts",
-    "chat": "node --env-file=.env src/chat-cli.ts"
+    "chat": "node --env-file=.env src/chat-cli.ts",
+    "firebase:start": "node tools/start-firebase.mjs",
+    "firebase:local-backend": "node tools/start-firebase.mjs --hosted",
+    "firebase:seed": "node tools/seed-firebase.mjs",
+    "test:firebase": "node --test tests/firebase.integration.test.mjs",
+    "test:spark": "node --test web/integration/spark.mts"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.5.1",
+    "firebase-tools": "^16.0.1"
   }
 }
