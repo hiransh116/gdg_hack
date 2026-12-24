@@ -1,0 +1,180 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { CAMPUS_LANDMARKS, CartSyncStore } from '../services/cartsync-store.service';
+import { formatRupees } from '../models/cartsync.models';
+
+@Component({
+  selector: 'app-pools-page',
+  imports: [RouterLink],
+  template: `
+    <section class="subpage">
+      <div class="subpage-intro">
+        <p class="eyebrow">HYPERLOCAL DISCOVERY</p>
+        <h1>Nearby pickup pools <span>✳</span></h1>
+        <p>Choose a public campus landmark (or temporary browser location) and walking radius to find compatible pools.</p>
+      </div>
+
+      <div class="pool-filter-bar hyperlocal-bar">
+        <div class="filter-group">
+          <label>
+            <small>YOUR COARSE LANDMARK (PRIVATE)</small>
+            <select
+              aria-label="Select campus landmark"
+              [value]="store.selectedLandmark().id"
+              (change)="store.selectLandmark($any($event.target).value)"
+            >
+              @for (lm of landmarks; track lm.id) {
+                <option [value]="lm.id">{{ lm.label }}</option>
+              }
+            </select>
+          </label>
+          <button type="button" class="secondary-button" (click)="store.requestBrowserLocation()">
+            {{ store.gpsStatus() === 'granted' ? 'Using GPS ✓' : 'Use temporary GPS' }}
+          </button>
+        </div>
+
+        <div class="filter-group">
+          <label>
+            <small>MAX WALKING RADIUS: {{ store.maxWalkM() }} m</small>
+            <input
+              type="range"
+              aria-label="Maximum walking radius in meters"
+              min="100"
+              max="1000"
+              step="50"
+              [value]="store.maxWalkM()"
+              (input)="store.maxWalkM.set(+$any($event.target).value)"
+            />
+          </label>
+          <label class="toggle-check">
+            <input
+              type="checkbox"
+              [checked]="onlyWithinRadius()"
+              (change)="onlyWithinRadius.set($any($event.target).checked)"
+            />
+            <span>Filter within radius</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="create-pool-actions">
+        @for (point of store.pickupPoints(); track point.id) {
+          <button
+            class="hero-button"
+            [disabled]="store.account.busy() || store.cartCount() === 0 || store.cartLocked()"
+            (click)="hostPool(point.id)"
+          >
+            Host a pool at {{ point.label }}
+            @if (store.distanceToPickupPoint(point.id); as dist) {
+              ({{ dist }} m)
+            }
+          </button>
+        }
+        @if (store.cartCount() === 0) {
+          <p>Add products to your cart first (<a routerLink="/discover">go to catalog</a>) before hosting or joining.</p>
+        } @else if (store.cartLocked()) {
+          <p>You are already in an active pool. <a [routerLink]="['/groups', store.activeOrder()!.id]">View your active pool →</a></p>
+        }
+      </div>
+
+      <div class="pool-list-grid">
+        @for (pool of visiblePools(); track pool.id) {
+          <article class="pool-list-card">
+            <div class="list-map pool-lilac">
+              <span class="map-grid"></span>
+              <span class="map-pin">⌖</span>
+              <span class="map-you">YOU · {{ store.selectedLandmark().label }}</span>
+              <span class="map-label">{{ pool.place }}</span>
+            </div>
+            <div class="list-card-content">
+              <div class="pool-status">
+                <i></i> OPEN · {{ pool.minsLeft }}m remaining
+              </div>
+              <h2>{{ pool.place }}</h2>
+              <p class="list-distance">
+                @if (pool.distM !== null) {
+                  ~{{ pool.distM }} m straight-line estimate
+                  @if (!pool.withinWalk) {
+                    <span class="warn-tag">Outside {{ store.maxWalkM() }} m radius</span>
+                  }
+                } @else {
+                  Public pickup point
+                }
+              </p>
+              <div class="list-meta">
+                <span><b>{{ pool.members }}/{{ pool.goal }}</b> people joined</span>
+                <span>Pool subtotal {{ formatMoney(pool.subtotalPaise || 0) }} · ~{{ formatMoney(pool.estimatedSharePaise) }} fee share</span>
+              </div>
+              <div class="progress-track">
+                <span [style.width.%]="(pool.members / pool.goal) * 100"></span>
+              </div>
+              <div class="pool-card-actions">
+                <button
+                  class="join-button"
+                  [class.joined]="pool.joined"
+                  [disabled]="pool.joined || store.account.busy() || store.cartCount() === 0 || (store.cartLocked() && !pool.joined) || pool.members >= pool.goal"
+                  (click)="joinAndOpen(pool.id)"
+                >
+                  @if (pool.joined) {
+                    You’re in ✓
+                  } @else if (store.cartCount() === 0) {
+                    Add items to join
+                  } @else if (store.cartLocked()) {
+                    In another pool
+                  } @else if (pool.members >= pool.goal) {
+                    Pool full
+                  } @else {
+                    Join this pool ↗
+                  }
+                </button>
+                @if (pool.joined) {
+                  <a class="secondary-button" [routerLink]="['/groups', pool.id]">Manage order</a>
+                }
+              </div>
+            </div>
+          </article>
+        } @empty {
+          <div class="empty-state">
+            <span>⌖</span>
+            <h3>No matching open pools</h3>
+            <p>Try increasing your walking radius or host a new pool at an approved pickup point above.</p>
+          </div>
+        }
+      </div>
+
+      <p class="catalog-disclaimer">
+        Private coordinates never appear in public lobby documents. Straight-line Haversine distance is an estimate; confirm pickup access before joining.
+      </p>
+    </section>
+  `,
+})
+export class PoolsPageComponent {
+  readonly store = inject(CartSyncStore);
+  private readonly router = inject(Router);
+  readonly landmarks = CAMPUS_LANDMARKS;
+  readonly onlyWithinRadius = signal(false);
+
+  readonly visiblePools = computed(() =>
+    this.onlyWithinRadius()
+      ? this.store.openPools().filter((p) => p.withinWalk)
+      : this.store.openPools(),
+  );
+
+  formatMoney(paise: number): string {
+    return formatRupees(paise);
+  }
+
+  async hostPool(pickupPointId: string): Promise<void> {
+    const poolId = await this.store.createPool(pickupPointId);
+    if (poolId) {
+      await this.router.navigate(['/groups', poolId]);
+    }
+  }
+
+  async joinAndOpen(poolId: string): Promise<void> {
+    const ok = await this.store.joinPool(poolId);
+    if (ok) {
+      await this.router.navigate(['/groups', poolId]);
+    }
+  }
+}
