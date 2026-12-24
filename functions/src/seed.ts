@@ -1,8 +1,10 @@
 import { initializeApp } from 'firebase-admin/app';
 import { getFirestore, Timestamp } from 'firebase-admin/firestore';
 
-if (!process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Seed is restricted to the local Firestore emulator.');
-initializeApp({ projectId: 'demo-cartsync' });
+const hosted = process.argv.includes('--hosted');
+if (hosted && process.env.GCLOUD_PROJECT !== 'cartsync-hacksync-7f26') throw new Error('Hosted seed requires the CartSync project.');
+if (!hosted && !process.env.FIRESTORE_EMULATOR_HOST) throw new Error('Local seed requires the Firestore emulator.');
+initializeApp({ projectId: hosted ? 'cartsync-hacksync-7f26' : 'demo-cartsync' });
 const db = getFirestore();
 const products = [
   { id: 'milk', name: 'Taaza toned milk', brand: 'Amul', pack: '500 ml', pricePaise: 2800, category: 'Groceries', emoji: '🥛', color: 'sky', note: 'Everyday essential' },
@@ -18,6 +20,7 @@ async function seed(): Promise<void> {
   for (const { id, ...product } of products) batch.set(db.doc(`catalog/${id}`), { ...product, merchantId: 'demo-store', available: true });
   for (const [id, label] of [['library', 'Central Library Gate'], ['main-gate', 'Main Gate pickup point']]) {
     batch.set(db.doc(`pickupPoints/${id}`), { label, active: true });
+    if (hosted) continue;
     const existing = await db.doc(`groups/${id}`).get();
     if (existing.exists) continue;
     const expiresAt = Timestamp.fromMillis(Date.now() + 24 * 60 * 60_000);
@@ -25,6 +28,6 @@ async function seed(): Promise<void> {
     batch.set(db.doc(`lobby/${id}`), { place: label, members: 0, goal: 5, state: 'OPEN', merchantId: 'demo-store', pickupPointId: id, subtotalPaise: 0, expiresAt });
   }
   await batch.commit();
-  console.log('Local sample catalog and pickup pools seeded. Existing groups preserved.');
+  console.log(hosted ? 'Sample catalog and approved pickup points saved to CartSync.' : 'Local sample catalog and pickup pools seeded. Existing groups preserved.');
 }
 seed().catch((error) => { console.error(error); process.exitCode = 1; });

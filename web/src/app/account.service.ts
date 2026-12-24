@@ -6,7 +6,7 @@ import {
 } from 'firebase/auth';
 import { collection, connectFirestoreEmulator, doc, getFirestore, onSnapshot, query, where } from 'firebase/firestore';
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions';
-import { firebaseConfig, useFirebaseEmulators } from './firebase.config';
+import { firebaseConfig, firebaseEmulators } from './firebase.config';
 
 @Injectable({ providedIn: 'root' })
 export class AccountService {
@@ -30,11 +30,9 @@ export class AccountService {
 
   constructor() {
     if (!this.auth || !this.db || !this.functions) return;
-    if (useFirebaseEmulators) {
-      connectAuthEmulator(this.auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-      connectFirestoreEmulator(this.db, '127.0.0.1', 8080);
-      connectFunctionsEmulator(this.functions, '127.0.0.1', 5001);
-    }
+    if (firebaseEmulators.auth) connectAuthEmulator(this.auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+    if (firebaseEmulators.firestore) connectFirestoreEmulator(this.db, '127.0.0.1', 8080);
+    if (firebaseEmulators.functions) connectFunctionsEmulator(this.functions, '127.0.0.1', firebaseEmulators.functionsPort);
     onAuthStateChanged(this.auth, (user) => this.zone.run(() => {
       this.subscriptions.forEach((unsubscribe) => unsubscribe());
       this.subscriptions = [];

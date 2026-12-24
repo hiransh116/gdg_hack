@@ -1,8 +1,29 @@
 # Firebase authentication and database
 
-The app uses Google sign-in, Cloud Firestore subscriptions and callable Firebase Functions. The checked-in configuration runs against local Firebase emulators with project ID `demo-cartsync`.
+The app uses Google sign-in, Cloud Firestore subscriptions and callable Firebase Functions. Its default configuration uses the hosted `cartsync-hacksync-7f26` project on Spark, with Functions running locally on port 5002. Billing is disabled. Firestore is the free default Standard database in `nam5` (US multi-region).
 
-## Local development
+## Current free setup
+
+Run these commands from the repository root to start the backend and frontend in separate terminals.
+
+```powershell
+npm --prefix functions run build
+npm run firebase:local-backend
+```
+
+```powershell
+npm --prefix web start
+```
+
+Sign in with Google at http://127.0.0.1:4200. Auth sessions and database records are hosted by Firebase. Cart writes and order actions require this laptop's Functions process to be running. The local backend uses the Firebase CLI account's credentials, held outside the repository. Its endpoints listen on loopback.
+
+Google sign-in is enabled, and localhost and 127.0.0.1 are authorized. Sample catalog items and approved public pickup labels are saved in Firestore. Users can create pools from the app. The project has no hosted Functions deployment. Stay on Spark and deploy database rules independently when needed.
+
+```powershell
+npx firebase deploy --only firestore --project cartsync-hacksync-7f26
+```
+
+## Fully local emulator testing
 
 Install Node 24 and Java 25 or later. The launcher locates Temurin 25 on Windows automatically. From the repository root, run the following commands once.
 
@@ -26,7 +47,7 @@ npm run firebase:seed
 npm --prefix web start
 ```
 
-Open http://127.0.0.1:4200 and select Continue with Google. The Auth emulator opens a local account chooser. Create a test identity there. Use another browser profile or private window for another member. Local test identities belong to the emulator. Stop the emulators with Ctrl+C so they export their data to the gitignored `.firebase-data` directory. The next launch imports that saved state.
+For a fully local frontend, use a `demo-cartsync` web configuration and set auth and firestore emulator flags to true and functionsPort to 5001 in `web/src/app/firebase.config.ts`. This is separate from the default hosted-data configuration. Stop the emulators with Ctrl+C so they export their data to the gitignored `.firebase-data` directory. The next launch imports that saved state.
 
 ## Data and authorization
 
@@ -46,20 +67,20 @@ Run the access rules and callable integration checks while the emulators are run
 npm run test:firebase
 ```
 
-## Hosted Firebase project
+## Additional hosted deployment
 
-Create a Firebase project using the team's Google account and register a web app. Enable Google as an Authentication provider, create the default Firestore database in a chosen region, and authorize the app's deployment hostname in Authentication settings. Deploying Functions can require a billing account.
+The team's Firebase project and web app are already created. Hosting the Functions backend would require a billing upgrade and remains outside the current free setup.
 
-Paste the web app configuration into `web/src/app/firebase.config.ts` and set `useFirebaseEmulators` to `false`. Use project-specific configuration for deployed builds. The Firebase web configuration identifies the project and is intended for browser use. Keep service account credentials and Gemini secrets outside Git.
+The public web app configuration is in `web/src/app/firebase.config.ts`. The Firebase web configuration identifies the project and is intended for browser use. Keep service account credentials and Gemini secrets outside Git.
 
 ```powershell
 npx firebase login
 npx firebase use --add
 npm --prefix functions run build
 npm --prefix web run build
-npx firebase deploy --only firestore,functions,hosting --project YOUR_PROJECT_ID
+npx firebase deploy --only firestore --project cartsync-hacksync-7f26
 ```
 
-The seed command is deliberately restricted to the emulator. Populate the hosted catalogue and approved pickup points through a trusted administrative workflow before opening it to users.
+The default seed command is restricted to the emulator. The hosted seed requires an explicit `--hosted` flag and the CartSync project environment. Use a trusted administrative workflow for hosted catalog changes.
 
-Cloud deployment is pending creation of the team's Firebase project. This implementation covers authentication, carts, groups, host status and pickup persistence. Demo wallet settlement, payment holds, notification delivery, scheduled expiry jobs, and geospatial eligibility need their own backend workflows. Pool joins already reject expired pools. Pickup distances and fees require independent calculation before a hosted release.
+This implementation covers authentication, carts, groups, host status and pickup persistence. Demo wallet settlement, payment holds, notification delivery, scheduled expiry jobs, and geospatial eligibility need their own backend workflows. Pool joins already reject expired pools. Pickup distances and fees require independent calculation before a hosted release.

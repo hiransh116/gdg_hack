@@ -11,7 +11,7 @@ npm install
 npm start
 ```
 
-The app now uses Firebase Authentication, Firestore subscriptions and callable Functions for carts, pools and host actions. Start and seed the local Firebase emulators before using the web app. Follow [Firebase setup](docs/firebase-setup.md) for commands and hosted project configuration.
+The app uses hosted Firebase Authentication and Firestore on the free Spark plan. Start `npm run firebase:local-backend` from the repository root for cart and order actions, then start the web app. Follow [Firebase setup](docs/firebase-setup.md) for commands and configuration.
 
 ## Existing Gemini prototype
 
@@ -20,7 +20,7 @@ The repository also contains TypeScript modules for Gemini-assisted cart request
 ## Suggested next implementation steps
 
 1. Agree on callable interfaces, catalog fields, pool states, and pickup-point contracts.
-2. Create the team's hosted Firebase project and configure its public web app settings.
+2. Review the CartSync hosted project configuration with teammates.
 3. Validate the hosted access rules and approved catalog before pilot access.
 4. Connect the existing Gemini proposal flow to the authoritative catalog and require user confirmation.
 5. Add pickup and settlement flows after the multi-user lifecycle works end to end.
