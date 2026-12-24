@@ -1,0 +1,24 @@
+{
+  "description": "Manual reference labels transcribed from the two user-provided Christmas Cookies & More product listing screenshots. Not observed cart quantities, live prices, or Gemini results.",
+  "currency": "INR",
+  "screenshots": [
+    {
+      "name": "catalog-1",
+      "items": [
+        {"name":"The Baker's Dozen Assorted Christmas Cookie Gift Box","packSize":"178 g","unitPricePaise":21900},
+        {"name":"The Baker's Dozen Danish Style Butter Cookies Gift Pack","packSize":"150 g, Pack of 2","unitPricePaise":39600},
+        {"name":"Sapphire Original Danish Chocochip Biscuits Gift Pack","packSize":"125 g","unitPricePaise":14200},
+        {"name":"The Baker's Dozen Red Velvet Christmas Scoopie Christmas Cookie","packSize":"110 g","unitPricePaise":17700}
+      ]
+    },
+    {
+      "name": "catalog-2",
+      "items": [
+        {"name":"Sugar Free D'Lite Choco Chip Cookies","packSize":"75 g","unitPricePaise":6000},
+        {"name":"Slurrp Farm Milky Choco Chip Cookies","packSize":"80 g, Pack of 2","unitPricePaise":14000},
+        {"name":"Slurrp Farm Choco Ragi Cookies","packSize":"80 g, Pack of 2","unitPricePaise":14000},
+        {"name":"Slurrp Farm Banana Oat Cookies + Choco Ragi Cookies Combo","packSize":"Combo","unitPricePaise":13100}
+      ]
+    }
+  ]
+}

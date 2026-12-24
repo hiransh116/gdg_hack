@@ -1,0 +1,8 @@
+Example Mart (synthetic merchant)
+Amul Milk 500 ml | 2 packs | Rs 28.50 each | line total Rs 57.00
+Bread 400 g | 1 pack | Rs 40.00 each | line total Rs 40.00
+Items subtotal Rs 97.00
+Delivery Rs 20.00
+Other fees Rs 0.00
+Discount Rs 5.00
+Total payable Rs 112.00

@@ -1,0 +1,9 @@
+{
+  "merchantLabel": "Example Mart",
+  "currency": "INR",
+  "items": [
+    {"name": "Amul Milk", "packSize": "500 ml", "quantity": 2, "unitPricePaise": 2850, "lineTotalPaise": 5700, "ambiguity": null},
+    {"name": "Bread", "packSize": "400 g", "quantity": 1, "unitPricePaise": 4000, "lineTotalPaise": 4000, "ambiguity": null}
+  ],
+  "observedCharges": {"itemSubtotalPaise": 9700, "deliveryFeePaise": 2000, "otherFeesPaise": 0, "discountPaise": 500, "totalPayablePaise": 11200}
+}

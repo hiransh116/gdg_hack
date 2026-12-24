@@ -1,0 +1,5 @@
+[
+  {"id":"demo-milk-500","merchantId":"demo-store","name":"Amul Taaza Milk","brand":"Amul","packSize":"500 ml","aliases":["milk","doodh","दूध","Amul milk","Amul doodh"],"observedPricePaise":null,"priceObservedAt":null},
+  {"id":"demo-milk-1000","merchantId":"demo-store","name":"Amul Taaza Milk","brand":"Amul","packSize":"1 L","aliases":["milk","doodh","दूध","Amul milk","Amul doodh"],"observedPricePaise":null,"priceObservedAt":null},
+  {"id":"demo-bread","merchantId":"demo-store","name":"English Oven Wheat Bread","brand":"English Oven","packSize":"400 g","aliases":["bread","wheat bread"],"observedPricePaise":null,"priceObservedAt":null}
+]

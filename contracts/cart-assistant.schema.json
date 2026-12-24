@@ -1,0 +1,15 @@
+{
+  "type":"object",
+  "properties":{
+    "transcript":{"type":"string"},
+    "action":{"type":"string"},
+    "items":{"type":"array","items":{
+      "type":"object","properties":{
+        "name":{"type":"string"},
+        "brand":{"type":["string","null"]},
+        "packSize":{"type":["string","null"]},
+        "quantity":{"type":["integer","null"]}
+      },"required":["name","brand","packSize","quantity"],"additionalProperties":false
+    }}
+  },"required":["transcript","action","items"],"additionalProperties":false
+}

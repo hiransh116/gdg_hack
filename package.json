@@ -1,0 +1,13 @@
+{
+  "name": "cartsync-ml",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {
+    "test": "node --test tests/*.test.ts",
+    "demo": "node src/cli.ts --fixture",
+    "extract": "node src/cli.ts",
+    "chat": "node --env-file=.env src/chat-cli.ts"
+  }
+}

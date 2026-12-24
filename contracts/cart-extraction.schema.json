@@ -1,0 +1,37 @@
+{
+  "type": "object",
+  "properties": {
+    "merchantLabel": {"type": ["string", "null"], "description": "Merchant name explicitly shown in the source, or null."},
+    "currency": {"type": ["string", "null"], "description": "INR only if rupees or INR are explicit; otherwise null for an unknown currency or the explicit currency code."},
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {"type": "string", "description": "Visible product name."},
+          "packSize": {"type": ["string", "null"], "description": "Visible pack size, such as 500 ml."},
+          "quantity": {"type": ["integer", "null"], "description": "Number of packs explicitly shown; null if missing or ambiguous."},
+          "unitPricePaise": {"type": ["integer", "null"], "description": "Explicit observed price per pack in paise, never inferred from a line total."},
+          "lineTotalPaise": {"type": ["integer", "null"], "description": "Explicit observed total price for this line in paise."},
+          "ambiguity": {"type": ["string", "null"], "description": "Short description of ambiguity, or null."}
+        },
+        "required": ["name", "packSize", "quantity", "unitPricePaise", "lineTotalPaise", "ambiguity"],
+        "additionalProperties": false
+      }
+    },
+    "observedCharges": {
+      "type": "object",
+      "properties": {
+        "itemSubtotalPaise": {"type": ["integer", "null"]},
+        "deliveryFeePaise": {"type": ["integer", "null"]},
+        "otherFeesPaise": {"type": ["integer", "null"]},
+        "discountPaise": {"type": ["integer", "null"], "description": "Explicit discount as a nonnegative amount."},
+        "totalPayablePaise": {"type": ["integer", "null"]}
+      },
+      "required": ["itemSubtotalPaise", "deliveryFeePaise", "otherFeesPaise", "discountPaise", "totalPayablePaise"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["merchantLabel", "currency", "items", "observedCharges"],
+  "additionalProperties": false
+}
