@@ -7,6 +7,7 @@ import {
 import { collection, connectFirestoreEmulator, doc, getFirestore, onSnapshot, query, where } from 'firebase/firestore';
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions';
 import { firebaseConfig, firebaseEmulators } from './firebase.config';
+import { executeSparkAction } from './spark-actions';
 
 @Injectable({ providedIn: 'root' })
 export class AccountService {
@@ -90,6 +91,7 @@ export class AccountService {
 
   async call(name: string, data: unknown): Promise<unknown> {
     if (!this.functions || !this.user()) throw new Error('Sign in to continue.');
+    if (!firebaseEmulators.functions) return executeSparkAction(this.db!, this.user()!, name, data);
     return (await httpsCallable(this.functions, name)(data)).data;
   }
 }

@@ -11,7 +11,7 @@ npm install
 npm start
 ```
 
-The app uses hosted Firebase Authentication and Firestore on the free Spark plan. Start `npm run firebase:local-backend` from the repository root for cart and order actions, then start the web app. Follow [Firebase setup](docs/firebase-setup.md) for commands and configuration.
+The app uses hosted Firebase Authentication and Firestore on the free Spark plan. Cart, pool, host and pickup actions use Firestore transactions validated by server-enforced rules. Start the web app with `npm --prefix web start`. Follow [Firebase setup](docs/firebase-setup.md) for shared deployment and emulator commands.
 
 ## Existing Gemini prototype
 

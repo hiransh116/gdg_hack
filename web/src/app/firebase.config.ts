@@ -8,5 +8,5 @@ export const firebaseConfig: FirebaseOptions = {
   appId: '1:359680588096:web:8e502f4798d66bdd9822a5',
 };
 
-// Spark plan uses hosted Auth and Firestore with Functions on this laptop.
-export const firebaseEmulators = { auth: false, firestore: false, functions: true, functionsPort: 5002 };
+// Shared Spark deployment uses hosted Auth and validated Firestore transactions.
+export const firebaseEmulators = { auth: false, firestore: false, functions: false, functionsPort: 5002 };

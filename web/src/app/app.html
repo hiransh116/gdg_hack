@@ -6,7 +6,7 @@
         <h1 id="login-title">Your campus. Your community.</h1>
         <p>Sign in to save your cart, join a pickup pool, and follow your order.</p>
         <button class="hero-button" (click)="account.login()" [disabled]="account.busy() || account.loading()">{{ account.busy() ? 'Signing in…' : account.loading() ? 'Restoring session…' : 'Continue with Google' }}</button>
-        <small>Your account and cart are saved with Firebase. Keep the local backend running for cart and order actions.</small>
+        <small>Your account, cart, and group orders stay in sync across your devices.</small>
         @if (account.error()) { <p class="account-error" role="alert">{{ account.error() }}</p> }
       </section>
     </div>
