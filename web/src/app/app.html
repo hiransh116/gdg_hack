@@ -5,210 +5,185 @@
         <div class="brand">cartsync.</div>
         <h1 id="login-title">Your campus. Your community.</h1>
         <p>Sign in to save your cart, join a pickup pool, and follow your order.</p>
-        <button class="hero-button" (click)="account.login()" [disabled]="account.busy() || account.loading()">{{ account.busy() ? 'Signing in…' : account.loading() ? 'Restoring session…' : 'Continue with Google' }}</button>
+        <button
+          class="hero-button"
+          (click)="account.login()"
+          [disabled]="account.busy() || account.loading()"
+        >
+          {{
+            account.busy()
+              ? 'Signing in…'
+              : account.loading()
+                ? 'Restoring session…'
+                : 'Continue with Google'
+          }}
+        </button>
         <small>Your account, cart, and group orders stay in sync across your devices.</small>
-        @if (account.error()) { <p class="account-error" role="alert">{{ account.error() }}</p> }
+        @if (account.error()) {
+          <p class="account-error" role="alert">{{ account.error() }}</p>
+        }
       </section>
     </div>
   }
+
   @if (account.user() && account.error()) {
-    <div class="account-banner" role="alert">{{ account.error() }} <button (click)="account.error.set('')">Dismiss</button></div>
+    <div class="account-banner" role="alert">
+      {{ account.error() }}
+      <button (click)="account.error.set('')">Dismiss</button>
+    </div>
   }
+
   <aside class="sidebar" aria-label="Main navigation">
-    <a class="brand" href="#top" aria-label="CartSync home">
+    <a class="brand" routerLink="/discover" aria-label="CartSync home">
       <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
       <span>cart<span class="brand-light">sync</span><i>.</i></span>
     </a>
 
-    <div class="campus-picker">
+    <a class="campus-picker" routerLink="/pools" title="Change campus landmark or radius">
       <span class="campus-icon">⌖</span>
-      <span><small>YOUR AREA</small><strong>IIT Indore</strong></span>
+      <span>
+        <small>YOUR AREA · {{ store.maxWalkM() }} m</small>
+        <strong>{{ store.selectedLandmark().label }}</strong>
+      </span>
       <span class="chevron">⌄</span>
-    </div>
+    </a>
 
     <p class="nav-label">MENU</p>
     <nav class="nav-list">
-      <button class="nav-item" [class.active]="page() === 'shop'" (click)="page.set('shop')">
-        <span class="nav-icon">⌕</span><span>Discover</span><span class="nav-dot"></span>
-      </button>
-      <button class="nav-item" [class.active]="page() === 'pools'" (click)="page.set('pools')">
-        <span class="nav-icon">◉</span><span>Nearby pools</span><span class="nav-count">{{ pools().length }}</span>
-      </button>
-      <button class="nav-item" [class.active]="page() === 'orders'" (click)="page.set('orders')">
+      <a class="nav-item" routerLink="/discover" routerLinkActive="active">
+        <span class="nav-icon">⌕</span><span>Discover</span>
+      </a>
+      <a class="nav-item" routerLink="/cart" routerLinkActive="active">
+        <span class="nav-icon">▱</span><span>Cart</span>
+        @if (store.cartCount() > 0) {
+          <span class="nav-count">{{ store.cartCount() }}</span>
+        }
+      </a>
+      <a class="nav-item" routerLink="/pools" routerLinkActive="active">
+        <span class="nav-icon">◉</span><span>Nearby pools</span>
+        <span class="nav-count">{{ store.openPools().length }}</span>
+      </a>
+      <a class="nav-item" routerLink="/orders" routerLinkActive="active">
         <span class="nav-icon">▤</span><span>My orders</span>
-      </button>
+        @if (store.orders().length > 0) {
+          <span class="nav-count">{{ store.orders().length }}</span>
+        }
+      </a>
+      <a class="nav-item" routerLink="/wallet" routerLinkActive="active">
+        <span class="nav-icon">◈</span><span>Wallet &amp; savings</span>
+      </a>
+      <a class="nav-item" routerLink="/assistant" routerLinkActive="active">
+        <span class="nav-icon">✳</span><span>AI Assistant</span>
+      </a>
     </nav>
 
     <div class="sidebar-note">
       <div class="note-icon">✳</div>
       <strong>Small orders,<br />big difference.</strong>
       <p>Team up nearby and make every delivery count.</p>
-      <button (click)="openPools()">Explore pools <span>↗</span></button>
+      <a class="sidebar-cta" routerLink="/pools">Explore pools <span>↗</span></a>
     </div>
 
     <div class="profile-row">
-      <div class="avatar avatar-user">A</div>
-      <div><strong>{{ account.user()?.displayName || 'Member' }}</strong><small>Signed in</small></div>
-      <button class="more-button" aria-label="Sign out" (click)="account.logout()">↪</button>
+      <div class="avatar avatar-user">{{ account.user()?.displayName?.charAt(0) || 'A' }}</div>
+      <div>
+        <strong>{{ account.user()?.displayName || 'Member' }}</strong>
+        <small>Demo balance {{ formatMoney(store.walletBalancePaise()) }}</small>
+      </div>
+      <button class="more-button" aria-label="Sign out" title="Sign out" (click)="account.logout()">↪</button>
     </div>
   </aside>
 
   <main class="main-content" id="top">
     <header class="topbar">
-      <div class="mobile-brand brand">
+      <a class="mobile-brand brand" routerLink="/discover">
         <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
         <span>cart<span class="brand-light">sync</span><i>.</i></span>
+      </a>
+      <div class="breadcrumbs">
+        <span>Campus</span><b>/</b><strong>{{ pageTitle() }}</strong>
       </div>
-      <div class="breadcrumbs"><span>Campus</span><b>/</b><strong>{{ page() === 'shop' ? 'Discover' : page() === 'pools' ? 'Nearby pools' : 'My orders' }}</strong></div>
       <div class="top-actions">
         <span class="demo-tag"><span></span> DEMO MODE</span>
-        <button class="icon-button notification-button" aria-label="Notifications">♧<i></i></button>
-        <button class="top-avatar" aria-label="Sign out" title="Sign out" (click)="account.logout()">{{ account.user()?.displayName?.charAt(0) || 'U' }}</button>
+        <div class="notification-wrap">
+          <button
+            class="icon-button notification-button"
+            aria-label="Notifications"
+            [attr.aria-expanded]="showNotifications()"
+            (click)="toggleNotifications()"
+          >
+            🔔
+            @if (store.unreadCount() > 0) {
+              <i class="notif-dot"></i>
+            }
+          </button>
+          @if (showNotifications()) {
+            <div class="notifications-popover" role="region" aria-label="Notifications">
+              <div class="notif-head">
+                <strong>Activity</strong>
+                <button (click)="showNotifications.set(false)">Close</button>
+              </div>
+              @for (n of store.notifications(); track n.id) {
+                <div class="notif-item">
+                  <strong>{{ n.title }}</strong>
+                  <p>{{ n.detail }}</p>
+                  <small>{{ n.time }}</small>
+                </div>
+              }
+            </div>
+          }
+        </div>
+        <button
+          class="top-avatar"
+          aria-label="Sign out"
+          title="Sign out"
+          (click)="account.logout()"
+        >
+          {{ account.user()?.displayName?.charAt(0) || 'U' }}
+        </button>
       </div>
     </header>
 
     <div class="content-wrap">
-      <section class="welcome-row" [hidden]="page() !== 'shop'">
-        <div>
-          <p class="eyebrow"><span>✳</span> YOUR CAMPUS, BETTER CONNECTED</p>
-          <h1>Welcome, {{ account.user()?.displayName?.split(' ')?.[0] || 'friend' }} <span class="wave">✌</span></h1>
-          <p class="subheading">What are we picking up together today?</p>
-        </div>
-        <div class="weather-pill"><span>☀</span><div><strong>Great day to pool</strong><small>{{ pools().length }} open pickup pools</small></div></div>
-      </section>
-
-      <section class="hero-banner" [hidden]="page() !== 'shop'">
-        <div class="hero-copy">
-          <div class="hero-kicker"><span class="sparkle">✳</span> THE CAMPUS PICKUP CLUB</div>
-          <h2>Your list.<br />Their list. <em>One trip.</em></h2>
-          <p>Join a nearby order, split the delivery, and meet at a pickup spot that works for everyone.</p>
-          <button class="hero-button" (click)="openPools()">Find your people <span>↗</span></button>
-          <div class="hero-foot"><span class="tiny-avatar a1">R</span><span class="tiny-avatar a2">S</span><span class="tiny-avatar a3">M</span><span>Good things happen <b>when we bundle.</b></span></div>
-        </div>
-        <div class="hero-art" aria-hidden="true">
-          <div class="art-sun"></div><div class="art-orbit orbit-one"></div><div class="art-orbit orbit-two"></div>
-          <div class="paper-bag"><div class="bag-handle"></div><div class="bag-face"><span>cs</span></div></div>
-          <div class="floating-item item-milk">🥛</div><div class="floating-item item-banana">🍌</div><div class="floating-item item-bread">🍞</div>
-          <div class="hero-stamp"><span>LOCAL</span><b>+</b><span>TOGETHER</span></div>
-          <div class="hero-ground"></div>
-        </div>
-        <span class="hero-scribble">good<br />energy ↗</span>
-      </section>
-
-      <section class="stats-strip" [hidden]="page() !== 'shop'">
-        <div class="stat-cell"><span class="stat-icon green-icon">↗</span><span><strong>{{ pools().length }} pools</strong><small>open for joining</small></span></div>
-        <div class="stat-cell"><span class="stat-icon yellow-icon">♧</span><span><strong>{{ joinedPools().length }} orders</strong><small>in your account</small></span></div>
-        <div class="stat-cell"><span class="stat-icon lilac-icon">⌖</span><span><strong>Public pickup</strong><small>confirm the spot before joining</small></span></div>
-        <div class="stats-footnote">Sample demo estimates</div>
-      </section>
-
-      <section class="section-heading shop-heading" [hidden]="page() !== 'shop'">
-        <div><p class="eyebrow">THE GOOD STUFF</p><h2>Pick your essentials <span>↘</span></h2></div>
-        <label class="search-box"><span>⌕</span><input aria-label="Search products" placeholder="Search products, brands, packs..." [value]="query()" (input)="search($any($event.target).value)" /></label>
-      </section>
-
-      <section class="shop-layout" [hidden]="page() !== 'shop'">
-        <div class="catalog-column">
-          <div class="category-row" aria-label="Product categories">
-            @for (category of categories(); track category) {
-              <button class="category-chip" [class.selected]="selectedCategory() === category" [attr.aria-pressed]="selectedCategory() === category" (click)="filterCategory(category)">{{ category }}</button>
-            }
-            <span class="catalog-count">{{ filteredProducts().length }} items</span>
-          </div>
-
-          <div class="catalog-toolbar"><span>{{ filteredProducts().length }} essentials to explore</span><label>Sort <select aria-label="Sort products" [value]="sort()" (change)="changeSort($any($event.target).value)"><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A to Z</option></select></label></div>
-          <p class="catalog-context">Source-checked product names, packs and reference prices. Shared demo carts support 6 different products.</p>
-          <div class="product-grid">
-            @for (product of visibleProducts(); track product.id) {
-              <article class="product-card">
-                <div class="product-art">
-                  @if (product.imageUrl && !failedImages().has(product.id)) {
-                    <img class="product-photo" [src]="product.imageUrl" [alt]="product.name + ', ' + product.pack" loading="lazy" decoding="async" width="240" height="180" referrerpolicy="no-referrer" (error)="imageFailed(product.id)" />
-                  } @else { <span class="photo-fallback">{{ product.brand || 'CartSync' }}<small>Photo unavailable</small></span> }
-                  @if (quantity(product.id) > 0) { <span class="in-cart-tag">{{ quantity(product.id) }} in cart</span> }
-                </div>
-                <div class="product-info"><div><p class="product-brand">{{ product.category }}</p><h3>{{ product.name }}</h3><p class="product-pack">{{ product.pack }}</p></div>
-                  <div class="product-buy"><div class="product-price">₹{{ product.price }}<small>{{ product.priceType === 'reference' ? 'reference price' : 'demo price' }}</small></div>
-                    @if (quantity(product.id) === 0) { <button class="add-button" [disabled]="account.busy() || cartFull()" (click)="add(product.id)" [attr.aria-label]="'Add ' + product.name">ADD</button> }
-                    @else { <div class="quantity-control"><button [disabled]="account.busy()" (click)="decrement(product.id)" [attr.aria-label]="'Remove one ' + product.name">−</button><b>{{ quantity(product.id) }}</b><button [disabled]="account.busy()" (click)="add(product.id)" [attr.aria-label]="'Add one ' + product.name">+</button></div> }
-                  </div>
-                </div>
-              </article>
-            } @empty {
-              <div class="empty-state"><span>⌕</span><h3>No essentials found</h3><p>Try another search or category.</p><button (click)="query.set(''); selectedCategory.set('All items')">Clear filters</button></div>
-            }
-          </div>
-          @if (pageCount() > 1) { <nav class="catalog-pagination" aria-label="Catalog pages"><button [disabled]="currentPage() === 1" (click)="resultPage.set(currentPage()-1)">← Previous</button><span aria-live="polite">Page {{ currentPage() }} of {{ pageCount() }}</span><button [disabled]="currentPage() === pageCount()" (click)="resultPage.set(currentPage()+1)">Next →</button></nav> }
-          <p class="catalog-disclaimer">Reference catalog observed for Kaithal 136027. Prices and stock vary by area and date; these are demo orders. Product photos belong to their respective owners. CartSync is an independent campus project.</p>
-        </div>
-
-        <aside class="pool-column">
-          <div class="pool-panel">
-            <div class="panel-heading"><div><p class="eyebrow">NEAR YOUR PICKUP SPOT</p><h2>Happening now <span class="live-pulse"></span></h2></div><button class="round-arrow" (click)="openPools()" aria-label="View all nearby pools">↗</button></div>
-            <div class="radius-line"><span class="location-pin">⌖</span><span>Central Library area</span><button>500 m <span>⌄</span></button></div>
-            @for (pool of pools(); track pool.id) {
-              <article class="pool-card">
-                <div class="pool-card-top"><div class="pool-illustration" [class]="'pool-illustration ' + pool.tint"><span class="pin-large">⌖</span><span class="route-line"></span><span class="pin-small">●</span></div><span class="pool-status"><i></i> OPEN</span></div>
-                <div class="pool-card-body"><div class="pool-title-row"><div><h3>{{ pool.place }}</h3><p>{{ pool.distance }} <span>·</span> {{ pool.eta }}</p></div><span class="fee-pill">{{ pool.fee }}</span></div>
-                  <div class="pool-progress-row"><div class="member-stack">@for (initial of pool.initials; track $index) { <span class="member-avatar" [style.z-index]="pool.initials.length - $index">{{ initial }}</span> }<span class="member-plus">+</span></div><span><b>{{ pool.members }}/{{ pool.goal }}</b> joined</span></div>
-                  <div class="progress-track"><span [style.width.%]="(pool.members / pool.goal) * 100"></span></div>
-                  <button class="join-button" [class.joined]="joinedPools().includes(pool.id)" [disabled]="joinedPools().includes(pool.id)" (click)="joinPool(pool.id)">{{ joinedPools().includes(pool.id) ? 'You’re in ✓' : 'Join this pool' }} <span>{{ joinedPools().includes(pool.id) ? '' : '↗' }}</span></button>
-                </div>
-              </article>
-            }
-            <button class="all-pools-link" (click)="openPools()">See all nearby pools <span>→</span></button>
-          </div>
-          <div class="pickup-tip"><span class="tip-icon">✳</span><div><strong>Good pickup etiquette</strong><p>Choose a public spot and keep your location private.</p></div><span class="tip-arrow">↗</span></div>
-        </aside>
-      </section>
-
-      <section class="subpage" [hidden]="page() !== 'pools'">
-        <div class="create-pool-actions">
-          @for (point of account.pickupPoints(); track point.id) {
-            <button class="hero-button" [disabled]="account.busy() || cartCount() === 0" (click)="createPool(point.id)">Host a pool at {{ point.label }}</button>
-          }
-          <p>Add products to your cart before hosting or joining.</p>
-        </div>
-        <div class="subpage-intro"><p class="eyebrow">A LITTLE CLOSER, A LITTLE CHEAPER</p><h1>Nearby pickup pools <span>✳</span></h1><p>Find a shared order at a public pickup spot within your chosen walking radius.</p></div>
-        <div class="pool-filter-bar"><span>⌖</span><div><small>SEARCHING AROUND</small><strong>IIT Indore · 500 m walking radius</strong></div><button>Adjust radius <span>⌄</span></button></div>
-        <div class="pool-list-grid">@for (pool of pools(); track pool.id) {
-          <article class="pool-list-card"><div class="list-map" [class]="'list-map ' + pool.tint"><span class="map-grid"></span><span class="map-route"></span><span class="map-pin">⌖</span><span class="map-you">YOU</span><span class="map-label">{{ pool.place }}</span></div><div class="list-card-content"><div class="pool-status"><i></i> OPEN FOR JOINING</div><h2>{{ pool.place }}</h2><p class="list-distance">{{ pool.distance }} <span>·</span> {{ pool.eta }}</p><div class="list-meta"><span><b>{{ pool.members }}/{{ pool.goal }}</b> people joined</span><span>{{ pool.fee }} delivery share</span></div><div class="progress-track"><span [style.width.%]="(pool.members / pool.goal) * 100"></span></div><button class="join-button" [class.joined]="joinedPools().includes(pool.id)" [disabled]="joinedPools().includes(pool.id)" (click)="joinPool(pool.id)">{{ joinedPools().includes(pool.id) ? 'You’re in ✓' : 'Join this pool' }} <span>{{ joinedPools().includes(pool.id) ? '' : '↗' }}</span></button></div></article>
-        }</div>
-        <p class="catalog-disclaimer">Pool activity and delivery-share estimates are sample demo data. Pickup distance is approximate.</p>
-      </section>
-
-      <section class="subpage orders-page" [hidden]="page() !== 'orders'"><div class="subpage-intro"><p class="eyebrow">YOUR SHARED SHOPPING</p><h1>My orders <span>↗</span></h1><p>Keep tabs on your group orders and pickup plans.</p></div>
-        @if (joinedPoolDetails().length === 0) {
-          <div class="order-empty"><span class="order-empty-icon">▤</span><h2>Your next pickup starts here.</h2><p>You haven’t joined an order in this demo yet. Find a nearby pool and make your first group order.</p><button class="hero-button" (click)="openPools()">Browse nearby pools <span>↗</span></button></div>
-        } @else {
-          <div class="joined-orders">@for (pool of joinedPoolDetails(); track pool.id) {<article class="joined-order-card"><div class="joined-order-icon">⌖</div><div class="joined-order-main"><div class="pool-status"><i></i> GROUP FORMING</div><h2>{{ pool.place }}</h2><p>{{ pool.distance }} · {{ pool.eta }}</p></div><div class="joined-order-share"><small>ESTIMATED SHARE</small><strong>{{ pool.fee }}</strong></div><div class="order-progress"><span [style.width.%]="(pool.members / pool.goal) * 100"></span></div></article>}</div>
-        }
-      </section>
-
-      @if (page() === 'orders') {
-        @for (order of account.orders(); track order.id) {
-          <section class="order-actions">
-            <strong>{{ order.state }} · {{ order.memberIds.length }} members</strong>
-            @if (order.state === 'OPEN') { <button (click)="perform('leavePool', { poolId: order.id }, 'Left pool')" [disabled]="account.busy()">Leave pool</button> }
-            @if (order.hostId === account.user()?.uid) {
-              @if (order.state === 'OPEN') { <button (click)="perform('updateOrderStatus', { poolId: order.id, state: 'ORDERED' }, 'Order placed')" [disabled]="account.busy()">Mark ordered</button> }
-              @if (order.state === 'ORDERED') { <button (click)="perform('updateOrderStatus', { poolId: order.id, state: 'READY' }, 'Ready for pickup')" [disabled]="account.busy()">Ready for pickup</button> }
-              @if (order.state === 'READY') {
-                @for (memberId of order.memberIds; track memberId; let index = $index) {
-                  <button [disabled]="account.busy() || order.collected?.[memberId]" (click)="perform('confirmPickup', { poolId: order.id, memberId }, 'Pickup confirmed')">Member {{ index + 1 }} {{ order.collected?.[memberId] ? 'collected ✓' : 'confirm pickup' }}</button>
-                }
-                <button (click)="perform('updateOrderStatus', { poolId: order.id, state: 'COMPLETED' }, 'Order completed')" [disabled]="account.busy()">Complete order</button>
-              }
-            }
-          </section>
-        }
-      }
-      <footer class="footer"><span>© 2026 CartSync · Built for better campus runs.</span><span><i></i> Campus demo <b>·</b> no real orders or payments</span></footer>
+      <router-outlet />
+      <footer class="footer">
+        <span>© 2026 CartSync · Built for better campus runs.</span>
+        <span><i></i> Campus demo <b>·</b> simulated wallet &amp; reference catalog only</span>
+      </footer>
     </div>
   </main>
 
-  <button class="cart-dock" [class.has-items]="cartCount() > 0" (click)="cartCount() > 0 ? showToast('Cart preview · ' + cartCount() + ' items · ₹' + cartTotal()) : showToast('Add an item to start your cart')">
-    <span class="dock-bag">▱<b>{{ cartCount() }}</b></span><span class="dock-copy"><strong>{{ cartCount() ? cartCount() + ' items in your cart' : 'Your cart is waiting' }}</strong><small>{{ cartCount() ? 'Demo total · ₹' + cartTotal() : 'Add essentials, then find a pool' }}</small></span><span class="dock-total">{{ cartCount() ? '₹' + cartTotal() : 'Start shopping' }} <b>→</b></span>
-  </button>
-  @if (toast()) { <div class="toast-message" role="status"><span>✓</span>{{ toast() }}</div> }
+  <a class="cart-dock" [class.has-items]="store.cartCount() > 0" routerLink="/cart">
+    <span class="dock-bag">▱<b>{{ store.cartCount() }}</b></span>
+    <span class="dock-copy">
+      <strong>
+        {{ store.cartCount() ? store.cartCount() + ' items in your cart' : 'Your cart is waiting' }}
+      </strong>
+      <small>
+        {{
+          store.cartCount()
+            ? 'Reference total · ' + formatMoney(store.cartSubtotalPaise())
+            : 'Add essentials, then find a pool'
+        }}
+      </small>
+    </span>
+    <span class="dock-total">
+      {{ store.cartCount() ? 'View cart' : 'Open cart' }} <b>→</b>
+    </span>
+  </a>
+
+  @if (store.toast()) {
+    <div class="toast-message" role="status"><span>✓</span>{{ store.toast() }}</div>
+  }
+
+  <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <a routerLink="/discover" routerLinkActive="active"><span>⌕</span><small>Discover</small></a>
+    <a routerLink="/pools" routerLinkActive="active"><span>◉</span><small>Pools</small></a>
+    <a routerLink="/cart" routerLinkActive="active">
+      <span>▱</span>
+      <small>Cart{{ store.cartCount() ? ' (' + store.cartCount() + ')' : '' }}</small>
+    </a>
+    <a routerLink="/orders" routerLinkActive="active"><span>▤</span><small>Orders</small></a>
+    <a routerLink="/assistant" routerLinkActive="active"><span>✳</span><small>AI</small></a>
+  </nav>
 </div>
