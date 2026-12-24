@@ -104,29 +104,32 @@
 
       <section class="section-heading shop-heading" [hidden]="page() !== 'shop'">
         <div><p class="eyebrow">THE GOOD STUFF</p><h2>Pick your essentials <span>↘</span></h2></div>
-        <label class="search-box"><span>⌕</span><input aria-label="Search products" placeholder="Search the catalogue..." [value]="query()" (input)="query.set($any($event.target).value)" /><kbd>⌘ K</kbd></label>
+        <label class="search-box"><span>⌕</span><input aria-label="Search products" placeholder="Search products, brands, packs..." [value]="query()" (input)="search($any($event.target).value)" /></label>
       </section>
 
       <section class="shop-layout" [hidden]="page() !== 'shop'">
         <div class="catalog-column">
           <div class="category-row" aria-label="Product categories">
-            @for (category of categories; track category) {
-              <button class="category-chip" [class.selected]="selectedCategory() === category" (click)="selectedCategory.set(category)">{{ category }}</button>
+            @for (category of categories(); track category) {
+              <button class="category-chip" [class.selected]="selectedCategory() === category" [attr.aria-pressed]="selectedCategory() === category" (click)="filterCategory(category)">{{ category }}</button>
             }
             <span class="catalog-count">{{ filteredProducts().length }} items</span>
           </div>
 
+          <div class="catalog-toolbar"><span>{{ filteredProducts().length }} essentials to explore</span><label>Sort <select aria-label="Sort products" [value]="sort()" (change)="changeSort($any($event.target).value)"><option value="featured">Featured</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A to Z</option></select></label></div>
+          <p class="catalog-context">Source-checked product names, packs and reference prices. Shared demo carts support 6 different products.</p>
           <div class="product-grid">
-            @for (product of filteredProducts(); track product.id) {
+            @for (product of visibleProducts(); track product.id) {
               <article class="product-card">
-                <div class="product-art" [class]="'product-art ' + product.color">
-                  <span class="product-badge">{{ product.category }}</span><span class="product-emoji">{{ product.emoji }}</span>
-                  <span class="art-decoration"></span>
+                <div class="product-art">
+                  @if (product.imageUrl && !failedImages().has(product.id)) {
+                    <img class="product-photo" [src]="product.imageUrl" [alt]="product.name + ', ' + product.pack" loading="lazy" decoding="async" width="240" height="180" referrerpolicy="no-referrer" (error)="imageFailed(product.id)" />
+                  } @else { <span class="photo-fallback">{{ product.brand || 'CartSync' }}<small>Photo unavailable</small></span> }
                   @if (quantity(product.id) > 0) { <span class="in-cart-tag">{{ quantity(product.id) }} in cart</span> }
                 </div>
-                <div class="product-info"><div><p class="product-brand">{{ product.brand }}</p><h3>{{ product.name }}</h3><p class="product-pack">{{ product.pack }} <span>·</span> {{ product.note }}</p></div>
-                  <div class="product-buy"><div class="product-price">₹{{ product.price }}<small>demo</small></div>
-                    @if (quantity(product.id) === 0) { <button class="add-button" [disabled]="account.busy()" (click)="add(product.id)" [attr.aria-label]="'Add ' + product.name">+</button> }
+                <div class="product-info"><div><p class="product-brand">{{ product.category }}</p><h3>{{ product.name }}</h3><p class="product-pack">{{ product.pack }}</p></div>
+                  <div class="product-buy"><div class="product-price">₹{{ product.price }}<small>{{ product.priceType === 'reference' ? 'reference price' : 'demo price' }}</small></div>
+                    @if (quantity(product.id) === 0) { <button class="add-button" [disabled]="account.busy() || cartFull()" (click)="add(product.id)" [attr.aria-label]="'Add ' + product.name">ADD</button> }
                     @else { <div class="quantity-control"><button [disabled]="account.busy()" (click)="decrement(product.id)" [attr.aria-label]="'Remove one ' + product.name">−</button><b>{{ quantity(product.id) }}</b><button [disabled]="account.busy()" (click)="add(product.id)" [attr.aria-label]="'Add one ' + product.name">+</button></div> }
                   </div>
                 </div>
@@ -135,7 +138,8 @@
               <div class="empty-state"><span>⌕</span><h3>No essentials found</h3><p>Try another search or category.</p><button (click)="query.set(''); selectedCategory.set('All items')">Clear filters</button></div>
             }
           </div>
-          <p class="catalog-disclaimer">Demo catalogue · Prices are illustrative and don’t reflect live store availability.</p>
+          @if (pageCount() > 1) { <nav class="catalog-pagination" aria-label="Catalog pages"><button [disabled]="currentPage() === 1" (click)="resultPage.set(currentPage()-1)">← Previous</button><span aria-live="polite">Page {{ currentPage() }} of {{ pageCount() }}</span><button [disabled]="currentPage() === pageCount()" (click)="resultPage.set(currentPage()+1)">Next →</button></nav> }
+          <p class="catalog-disclaimer">Reference catalog observed for Kaithal 136027. Prices and stock vary by area and date; these are demo orders. Product photos belong to their respective owners. CartSync is an independent campus project.</p>
         </div>
 
         <aside class="pool-column">

@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { AccountService } from './account.service';
 
-type Category = 'All items' | 'Groceries' | 'Snacks' | 'Drinks' | 'Home';
+type Category = string;
 type Product = {
   id: string;
   name: string;
@@ -12,6 +12,10 @@ type Product = {
   emoji: string;
   color: string;
   note: string;
+  imageUrl?: string;
+  sourceUrl?: string;
+  priceType?: string;
+  mrpPaise?: number;
 };
 type Pool = {
   id: string;
@@ -32,7 +36,11 @@ type Pool = {
 })
 export class App {
   readonly account = inject(AccountService);
-  readonly categories: Category[] = ['All items', 'Groceries', 'Snacks', 'Drinks', 'Home'];
+  readonly categories = computed(() => ['All items', ...new Set(this.products().filter(p => p.imageUrl).map(p => p.category))]);
+  readonly sort = signal('featured');
+  readonly resultPage = signal(1);
+  readonly pageSize = 24;
+  readonly failedImages = signal<Set<string>>(new Set());
 
   readonly selectedCategory = signal<Category>('All items');
   readonly query = signal('');
@@ -46,12 +54,23 @@ export class App {
   readonly toast = signal('');
   readonly filteredProducts = computed(() => {
     const term = this.query().trim().toLowerCase();
-    return this.products().filter((product) => {
+    const matches = this.products().filter((product) => {
+      if (!product.imageUrl && !this.quantity(product.id)) return false;
       const categoryMatch = this.selectedCategory() === 'All items' || product.category === this.selectedCategory();
-      const textMatch = !term || `${product.name} ${product.brand} ${product.category}`.toLowerCase().includes(term);
+      const textMatch = !term || `${product.name} ${product.brand} ${product.category} ${product.pack}`.toLowerCase().includes(term);
       return categoryMatch && textMatch;
     });
+    return matches.sort((a,b) => this.sort() === 'price-low' ? a.price-b.price : this.sort() === 'price-high' ? b.price-a.price : this.sort() === 'name' ? a.name.localeCompare(b.name) : Number(!a.imageUrl)-Number(!b.imageUrl) || a.name.localeCompare(b.name));
   });
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.filteredProducts().length / this.pageSize)));
+  readonly currentPage = computed(() => Math.min(this.resultPage(), this.pageCount()));
+  readonly visibleProducts = computed(() => this.filteredProducts().slice((this.currentPage()-1)*this.pageSize, this.currentPage()*this.pageSize));
+  readonly cartFull = computed(() => Object.keys(this.cart()).length >= 6);
+
+  filterCategory(category: string): void { this.selectedCategory.set(category); this.resultPage.set(1); }
+  search(value: string): void { this.query.set(value); this.resultPage.set(1); }
+  changeSort(value: string): void { this.sort.set(value); this.resultPage.set(1); }
+  imageFailed(id: string): void { this.failedImages.update(ids => new Set([...ids,id])); }
   readonly cartCount = computed(() => Object.values(this.cart()).reduce((sum, quantity) => sum + quantity, 0));
   readonly cartTotal = computed(() => this.products().reduce((sum, product) => sum + product.price * (this.cart()[product.id] ?? 0), 0));
   readonly cartItems = computed(() => this.products().filter((product) => (this.cart()[product.id] ?? 0) > 0));
