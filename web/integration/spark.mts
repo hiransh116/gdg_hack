@@ -23,7 +23,7 @@ test('Spark actions enforce ownership, price integrity, concurrent capacity and 
   });
   const [host, ...others] = users;
   const poolId = `spark-${crypto.randomUUID()}`;
-  const products = ['milk','bread','bl-530158','bl-333324','bl-509','bl-528032'];
+  const products = ['milk','bread','bl-530158','bl-333324','bl-509','bl-ref-0123456789abcdefabcd'];
   await environment.withSecurityRulesDisabled(async (context) => {
     const { doc, setDoc } = await import('../../node_modules/firebase/firestore/dist/index.mjs');
     const db = context.firestore();

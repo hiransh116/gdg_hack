@@ -20,7 +20,11 @@ const products = [
 async function seed(): Promise<void> {
   const batch = db.batch();
   const referenceProducts = JSON.parse(readFileSync(resolve(__dirname, '../../data/catalog-reference.json'), 'utf8')) as { id: string; [key: string]: unknown }[];
-  for (const { id, ...product } of referenceProducts) batch.set(db.doc(`catalog/${id}`), product, { merge: true });
+  for (let offset = 0; offset < referenceProducts.length; offset += 400) {
+    const catalogBatch = db.batch();
+    for (const { id, ...product } of referenceProducts.slice(offset,offset+400)) catalogBatch.set(db.doc(`catalog/${id}`), product, { merge: true });
+    await catalogBatch.commit();
+  }
   for (const { id, ...product } of products) batch.set(db.doc(`catalog/${id}`), { ...product, merchantId: 'demo-store', available: true });
   for (const [id, label] of [['library', 'Central Library Gate'], ['main-gate', 'Main Gate pickup point']]) {
     batch.set(db.doc(`pickupPoints/${id}`), { label, active: true });

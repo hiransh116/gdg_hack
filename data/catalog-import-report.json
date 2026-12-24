@@ -1,0 +1,42 @@
+{
+  "sourceCommit": "6712d1274f5f707305bd719828708d38d0656ba0",
+  "added": 1,
+  "duplicate": 520,
+  "rejected": 12,
+  "sourceRows": 533,
+  "total": 572,
+  "categories": {
+    "Dairy, Bread & Eggs": 12,
+    "Vegetables & Fruits": 12,
+    "Atta, Rice & Dal": 11,
+    "Oil, Ghee & Masala": 219,
+    "Bakery & Biscuits": 12,
+    "Dry Fruits & Cereals": 11,
+    "Hair Care": 2,
+    "Bath & Body": 2,
+    "Cooking Pastes & Mixes": 3,
+    "Chips & Wafers": 221,
+    "Namkeen & Mixtures": 30,
+    "Nuts & Trail Mix": 2,
+    "Makhana & Roasted Snacks": 1,
+    "Cleaners & Repellents": 6,
+    "Cold Drinks & Juices": 3,
+    "Chocolates & Sweets": 5,
+    "Tea & Coffee": 2,
+    "Chips & Namkeen": 1,
+    "Instant Food": 3,
+    "Baby Care": 2,
+    "Oral Care": 3,
+    "Sauces & Spreads": 1,
+    "Ice Cream & Frozen": 5,
+    "Stationery": 1,
+    "Rice, Atta & Dal": 1,
+    "Breakfast & Cereals": 1
+  },
+  "rejectionReasons": {
+    "invalid or incomplete product": 12
+  },
+  "excludedSources": [
+    "pdf-products.json: its extraction code estimates missing prices and ratings"
+  ]
+}
