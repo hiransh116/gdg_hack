@@ -22,6 +22,7 @@ export class AccountService {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly savedCart = signal<Record<string, number>>({});
+  readonly activeGroupId = signal<string | null>(null);
   readonly memberships = signal<string[]>([]);
   readonly catalog = signal<any[]>([]);
   readonly lobby = signal<any[]>([]);
@@ -38,6 +39,7 @@ export class AccountService {
       this.subscriptions.forEach((unsubscribe) => unsubscribe());
       this.subscriptions = [];
       this.savedCart.set({});
+      this.activeGroupId.set(null);
       this.memberships.set([]);
       this.orders.set([]);
       this.pickupPoints.set([]);
@@ -55,6 +57,7 @@ export class AccountService {
     this.subscriptions.push(
       onSnapshot(doc(database, 'carts', uid), (snapshot) => this.zone.run(() => {
         this.savedCart.set(snapshot.data()?.['items'] ?? {});
+        this.activeGroupId.set(snapshot.data()?.['activeGroupId'] ?? null);
       }), fail),
       onSnapshot(collection(database, 'catalog'), (snapshot) => this.zone.run(() => {
         this.catalog.set(snapshot.docs.filter((item) => item.data()['available'] === true).map((item) => ({ ...item.data(), id: item.id })));

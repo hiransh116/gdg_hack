@@ -1,19 +1,43 @@
 import { TestBed } from '@angular/core/testing';
-import { App } from './app';
+import { provideRouter, Router } from '@angular/router';
 import { signal } from '@angular/core';
+import { vi } from 'vitest';
+import { App } from './app';
+import { routes } from './app.routes';
 import { AccountService } from './account.service';
+import { CartSyncStore } from './services/cartsync-store.service';
+import { AssistantPageComponent } from './pages/assistant-page.component';
+
+function createMockAccount() {
+  return {
+    user: signal(null as any),
+    loading: signal(false),
+    busy: signal(false),
+    error: signal(''),
+    savedCart: signal<Record<string, number>>({}),
+    memberships: signal<string[]>([]),
+    catalog: signal<any[]>([]),
+    lobby: signal<any[]>([]),
+    orders: signal<any[]>([]),
+    pickupPoints: signal<any[]>([]),
+    login: vi.fn(),
+    logout: vi.fn(),
+    call: vi.fn().mockResolvedValue({ ok: true }),
+  };
+}
 
 describe('App', () => {
+  let mockAccount: ReturnType<typeof createMockAccount>;
+
   beforeEach(async () => {
+    mockAccount = createMockAccount();
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [{ provide: AccountService, useValue: {
-        user: signal(null), loading: signal(false), busy: signal(false), error: signal(''),
-        savedCart: signal({}), memberships: signal([]), catalog: signal([]), lobby: signal([]),
-        orders: signal([]), pickupPoints: signal([]),
-      } }],
-    })
-      .compileComponents();
+      providers: [
+        provideRouter(routes),
+        { provide: AccountService, useValue: mockAccount },
+      ],
+    }).compileComponents();
   });
 
   it('should create the app', () => {
@@ -27,5 +51,117 @@ describe('App', () => {
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('.auth-card button')?.textContent).toContain('Continue with Google');
+  });
+
+  it('lets a signed-in shopper browse photos, paginate and search by pack', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/discover');
+    mockAccount.user.set({ uid: 'test', displayName: 'Shopper' });
+    mockAccount.catalog.set(
+      Array.from({ length: 25 }, (_, i) => ({
+        id: `fixture-${i}`,
+        name: `Essential ${String(i).padStart(2, '0')}`,
+        pack: i === 24 ? '500 ml' : '1 kg',
+        category: 'Groceries',
+        pricePaise: 1000 + i,
+        imageUrl: 'https://cdn.grofers.com/fixture.jpg',
+        priceType: 'reference',
+      })),
+    );
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('.product-card').length).toBe(24);
+    expect(root.querySelector('.product-photo')?.getAttribute('alt')).toContain('1 kg');
+    const next = Array.from(root.querySelectorAll<HTMLButtonElement>('.catalog-pagination button')).find(
+      (b) => b.textContent?.includes('Next'),
+    )!;
+    next.click();
+    await fixture.whenStable();
+    expect(root.querySelectorAll('.product-card').length).toBe(1);
+    const search = root.querySelector<HTMLInputElement>('input[aria-label="Search products"]')!;
+    search.value = '500 ml';
+    search.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(root.querySelectorAll('.product-card').length).toBe(1);
+    expect(root.querySelector('.product-card h3')?.textContent).toContain('Essential 24');
+    expect(root.querySelector('.catalog-pagination')).toBeNull();
+  });
+
+  it('filters expired pools out of openPools and aggregates host merged shopping list', async () => {
+    const store = TestBed.inject(CartSyncStore);
+    mockAccount.catalog.set([
+      { id: 'milk', name: 'Taaza Milk', pack: '500 ml', category: 'Groceries', pricePaise: 2800 },
+      { id: 'bread', name: 'Wheat Bread', pack: '400 g', category: 'Groceries', pricePaise: 4500 },
+    ]);
+    const future = Date.now() + 20 * 60_000;
+    const past = Date.now() - 5 * 60_000;
+    mockAccount.lobby.set([
+      { id: 'p-open', place: 'Library', pickupPointId: 'library', merchantId: 'demo-store', members: 2, goal: 5, state: 'OPEN', subtotalPaise: 7300, expiresAt: future },
+      { id: 'p-expired', place: 'Gate', pickupPointId: 'main-gate', merchantId: 'demo-store', members: 1, goal: 5, state: 'OPEN', subtotalPaise: 2800, expiresAt: past },
+    ]);
+
+    expect(store.openPools().map((p) => p.id)).toEqual(['p-open']);
+
+    const merged = store.mergedItemsForOrder({
+      id: 'p-open',
+      hostId: 'u1',
+      memberIds: ['u1', 'u2'],
+      memberCarts: {
+        u1: { items: { milk: 2, bread: 1 }, subtotalPaise: 10100 },
+        u2: { items: { milk: 1 }, subtotalPaise: 2800 },
+      },
+      merchantId: 'demo-store',
+      pickupPointId: 'library',
+      capacity: 5,
+      state: 'OPEN',
+      subtotalPaise: 12900,
+    });
+    expect(merged.find((m) => m.productId === 'milk')?.totalQty).toBe(3);
+    expect(merged.find((m) => m.productId === 'bread')?.totalQty).toBe(1);
+  });
+
+  it('validates grounded AI assistant proposals against catalog and isolates unmatched phrases', async () => {
+    mockAccount.catalog.set([
+      { id: 'milk', name: 'Amul Taaza Milk', pack: '500 ml', category: 'Dairy', pricePaise: 2800 },
+      { id: 'bread', name: 'Whole Wheat Bread', pack: '400 g', category: 'Bakery', pricePaise: 4500 },
+    ]);
+    const fixture = TestBed.createComponent(AssistantPageComponent);
+    const comp = fixture.componentInstance;
+    comp.prompt.set('2 milk, unicorn dust');
+    comp.proposeCart();
+    expect(comp.proposals().length).toBe(1);
+    expect(comp.proposals()[0].itemId).toBe('milk');
+    expect(comp.proposals()[0].qty).toBe(2);
+    expect(comp.unmatched()).toEqual(['unicorn dust']);
+  });
+
+  it('handles add-to-cart, radius selection, and view-cart dock navigation', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    const store = TestBed.inject(CartSyncStore);
+    await router.navigateByUrl('/discover');
+    mockAccount.user.set({ uid: 'test', displayName: 'Shopper' });
+    mockAccount.catalog.set([
+      { id: 'milk', name: 'Amul Milk', pack: '500 ml', category: 'Dairy', pricePaise: 2800 },
+    ]);
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const addBtn = root.querySelector<HTMLButtonElement>('button[aria-label="Add Amul Milk"]')!;
+    addBtn.click();
+    await fixture.whenStable();
+    expect(mockAccount.call).toHaveBeenCalledWith('changeCart', expect.objectContaining({ productId: 'milk', delta: 1 }));
+
+    const radiusSelect = root.querySelector<HTMLSelectElement>('select[aria-label="Select walking radius"]')!;
+    radiusSelect.value = '750';
+    radiusSelect.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(store.maxWalkM()).toBe(750);
+
+    const dock = root.querySelector<HTMLAnchorElement>('.cart-dock')!;
+    dock.click();
+    await fixture.whenStable();
+    expect(router.url).toBe('/cart');
   });
 });

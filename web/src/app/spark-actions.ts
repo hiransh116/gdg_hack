@@ -6,7 +6,8 @@ import {
 import type { Firestore, Transaction } from 'firebase/firestore';
 
 type Items = Record<string, number>;
-const catalogIds = ['milk', 'bread', 'bananas', 'chips', 'coffee', 'soap'];
+// Six distinct lines keep server-side catalog lookups within Firestore's rules budget.
+const maxCartLines = 6;
 
 function id(value: unknown): string {
   if (typeof value !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(value)) throw new Error('Invalid identifier.');
@@ -16,11 +17,12 @@ function id(value: unknown): string {
 async function quote(tx: Transaction, db: Firestore, items: Items): Promise<number> {
   const entries = Object.entries(items);
   if (!entries.length) throw new Error('Add products to your cart first.');
+  if (entries.length > maxCartLines) throw new Error('A shared demo cart supports up to 6 different products. Remove one before adding another.');
   const products = await Promise.all(entries.map(([productId]) => tx.get(doc(db, 'catalog', id(productId)))));
   return products.reduce((total, product, index) => {
     const quantity = entries[index][1];
     const value = product.data();
-    if (!catalogIds.includes(product.id) || !Number.isInteger(quantity) || quantity < 1 || quantity > 100 || !value?.['available'] || value['merchantId'] !== 'demo-store' || !Number.isSafeInteger(value['pricePaise'])) {
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100 || !value?.['available'] || value['merchantId'] !== 'demo-store' || !Number.isSafeInteger(value['pricePaise']) || value['pricePaise'] <= 0) {
       throw new Error('A product or quantity is unavailable. Review your cart.');
     }
     return total + quantity * value['pricePaise'];
