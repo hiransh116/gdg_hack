@@ -23,11 +23,13 @@ test('Spark actions enforce ownership, price integrity, concurrent capacity and 
   });
   const [host, ...others] = users;
   const poolId = `spark-${crypto.randomUUID()}`;
-  const products = ['milk','bread','bananas','chips','coffee','soap'];
+  const products = ['milk','bread','bl-530158','bl-333324','bl-509','bl-528032'];
   await environment.withSecurityRulesDisabled(async (context) => {
     const { doc, setDoc } = await import('../../node_modules/firebase/firestore/dist/index.mjs');
     const db = context.firestore();
     for (const productId of products) await setDoc(doc(db, 'catalog', productId), { available: true, merchantId: 'demo-store', pricePaise: 2800 });
+    await setDoc(doc(db, 'catalog', 'extra-line'), { available: true, merchantId: 'demo-store', pricePaise: 100 });
+    await setDoc(doc(db, 'catalog', 'unavailable'), { available: false, merchantId: 'demo-store', pricePaise: 100 });
     await setDoc(doc(db, 'pickupPoints', 'spark-point'), { label: 'Test pickup', active: true });
   });
   try {
@@ -39,10 +41,21 @@ test('Spark actions enforce ownership, price integrity, concurrent capacity and 
       assert.equal((await getDoc(doc(member.db, 'carts', member.uid))).data()!['items'].milk, 1);
     }
     for (const productId of products.slice(1)) await host.call('changeCart', { productId, delta: 1, requestId: crypto.randomUUID() });
+    await assert.rejects(host.call('changeCart', { productId: 'extra-line', delta: 1, requestId: crypto.randomUUID() }), /6 different/);
+    await assert.rejects(others[0].call('changeCart', { productId: 'unavailable', delta: 1, requestId: crypto.randomUUID() }));
     await assertFails(getDoc(doc(others[0].db, 'carts', host.uid)));
 
     // Submit a forged quantity with a correctly shaped receipt, bypassing application checks.
     const cart = (await getDoc(doc(host.db, 'carts', host.uid))).data()!;
+    async function forgedLine(productId: string) {
+      const id = crypto.randomUUID();
+      const write = writeBatch(host.db);
+      write.set(doc(host.db, 'carts', host.uid), { ...cart, items: { ...cart['items'], [productId]: 1 }, version: cart['version'] + 1, lastRequestId: id, updatedAt: serverTimestamp() });
+      write.set(doc(host.db, 'users', host.uid, 'requests', id), { productId, delta: 1, version: cart['version'] + 1, createdAt: serverTimestamp() });
+      await assertFails(write.commit());
+    }
+    await forgedLine('extra-line');
+    await forgedLine('unknown-product');
     const requestId = crypto.randomUUID();
     const batch = writeBatch(host.db);
     batch.set(doc(host.db, 'carts', host.uid), { ...cart, items: { milk: 999 }, version: cart['version'] + 1, lastRequestId: requestId, updatedAt: serverTimestamp() });
