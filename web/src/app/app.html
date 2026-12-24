@@ -1,4 +1,19 @@
 <div class="app-shell">
+  @if (!account.user()) {
+    <div class="auth-overlay">
+      <section class="auth-card" aria-labelledby="login-title">
+        <div class="brand">cartsync.</div>
+        <h1 id="login-title">Your campus. Your community.</h1>
+        <p>Sign in to save your cart, join a pickup pool, and follow your order.</p>
+        <button class="hero-button" (click)="account.login()" [disabled]="account.busy() || account.loading()">{{ account.busy() ? 'Signing in…' : account.loading() ? 'Restoring session…' : 'Continue with Google' }}</button>
+        <small>Local development · Firebase emulators must be running.</small>
+        @if (account.error()) { <p class="account-error" role="alert">{{ account.error() }}</p> }
+      </section>
+    </div>
+  }
+  @if (account.user() && account.error()) {
+    <div class="account-banner" role="alert">{{ account.error() }} <button (click)="account.error.set('')">Dismiss</button></div>
+  }
   <aside class="sidebar" aria-label="Main navigation">
     <a class="brand" href="#top" aria-label="CartSync home">
       <span class="brand-mark"><span></span><span></span><span></span><span></span></span>
@@ -33,8 +48,8 @@
 
     <div class="profile-row">
       <div class="avatar avatar-user">A</div>
-      <div><strong>Hey, Anagh</strong><small>Campus member</small></div>
-      <button class="more-button" aria-label="Profile options">···</button>
+      <div><strong>{{ account.user()?.displayName || 'Member' }}</strong><small>Signed in</small></div>
+      <button class="more-button" aria-label="Sign out" (click)="account.logout()">↪</button>
     </div>
   </aside>
 
@@ -48,7 +63,7 @@
       <div class="top-actions">
         <span class="demo-tag"><span></span> DEMO MODE</span>
         <button class="icon-button notification-button" aria-label="Notifications">♧<i></i></button>
-        <button class="top-avatar" aria-label="Account menu">A</button>
+        <button class="top-avatar" aria-label="Sign out" title="Sign out" (click)="account.logout()">{{ account.user()?.displayName?.charAt(0) || 'U' }}</button>
       </div>
     </header>
 
@@ -56,10 +71,10 @@
       <section class="welcome-row" [hidden]="page() !== 'shop'">
         <div>
           <p class="eyebrow"><span>✳</span> YOUR CAMPUS, BETTER CONNECTED</p>
-          <h1>Good afternoon, Anagh <span class="wave">✌</span></h1>
+          <h1>Welcome, {{ account.user()?.displayName?.split(' ')?.[0] || 'friend' }} <span class="wave">✌</span></h1>
           <p class="subheading">What are we picking up together today?</p>
         </div>
-        <div class="weather-pill"><span>☀</span><div><strong>Great day to pool</strong><small>2 active pickup spots nearby</small></div></div>
+        <div class="weather-pill"><span>☀</span><div><strong>Great day to pool</strong><small>{{ pools().length }} open pickup pools</small></div></div>
       </section>
 
       <section class="hero-banner" [hidden]="page() !== 'shop'">
@@ -81,9 +96,9 @@
       </section>
 
       <section class="stats-strip" [hidden]="page() !== 'shop'">
-        <div class="stat-cell"><span class="stat-icon green-icon">↗</span><span><strong>2 pools</strong><small>getting together now</small></span></div>
-        <div class="stat-cell"><span class="stat-icon yellow-icon">♧</span><span><strong>~₹12 saved</strong><small>estimated per person</small></span></div>
-        <div class="stat-cell"><span class="stat-icon lilac-icon">⌖</span><span><strong>Under 500 m</strong><small>your pickup radius</small></span></div>
+        <div class="stat-cell"><span class="stat-icon green-icon">↗</span><span><strong>{{ pools().length }} pools</strong><small>open for joining</small></span></div>
+        <div class="stat-cell"><span class="stat-icon yellow-icon">♧</span><span><strong>{{ joinedPools().length }} orders</strong><small>in your account</small></span></div>
+        <div class="stat-cell"><span class="stat-icon lilac-icon">⌖</span><span><strong>Public pickup</strong><small>confirm the spot before joining</small></span></div>
         <div class="stats-footnote">Sample demo estimates</div>
       </section>
 
@@ -144,6 +159,12 @@
       </section>
 
       <section class="subpage" [hidden]="page() !== 'pools'">
+        <div class="create-pool-actions">
+          @for (point of account.pickupPoints(); track point.id) {
+            <button class="hero-button" [disabled]="account.busy() || cartCount() === 0" (click)="createPool(point.id)">Host a pool at {{ point.label }}</button>
+          }
+          <p>Add products to your cart before hosting or joining.</p>
+        </div>
         <div class="subpage-intro"><p class="eyebrow">A LITTLE CLOSER, A LITTLE CHEAPER</p><h1>Nearby pickup pools <span>✳</span></h1><p>Find a shared order at a public pickup spot within your chosen walking radius.</p></div>
         <div class="pool-filter-bar"><span>⌖</span><div><small>SEARCHING AROUND</small><strong>IIT Indore · 500 m walking radius</strong></div><button>Adjust radius <span>⌄</span></button></div>
         <div class="pool-list-grid">@for (pool of pools(); track pool.id) {
@@ -160,6 +181,24 @@
         }
       </section>
 
+      @if (page() === 'orders') {
+        @for (order of account.orders(); track order.id) {
+          <section class="order-actions">
+            <strong>{{ order.state }} · {{ order.memberIds.length }} members</strong>
+            @if (order.state === 'OPEN') { <button (click)="perform('leavePool', { poolId: order.id }, 'Left pool')" [disabled]="account.busy()">Leave pool</button> }
+            @if (order.hostId === account.user()?.uid) {
+              @if (order.state === 'OPEN') { <button (click)="perform('updateOrderStatus', { poolId: order.id, state: 'ORDERED' }, 'Order placed')" [disabled]="account.busy()">Mark ordered</button> }
+              @if (order.state === 'ORDERED') { <button (click)="perform('updateOrderStatus', { poolId: order.id, state: 'READY' }, 'Ready for pickup')" [disabled]="account.busy()">Ready for pickup</button> }
+              @if (order.state === 'READY') {
+                @for (memberId of order.memberIds; track memberId; let index = $index) {
+                  <button [disabled]="account.busy() || order.collected?.[memberId]" (click)="perform('confirmPickup', { poolId: order.id, memberId }, 'Pickup confirmed')">Member {{ index + 1 }} {{ order.collected?.[memberId] ? 'collected ✓' : 'confirm pickup' }}</button>
+                }
+                <button (click)="perform('updateOrderStatus', { poolId: order.id, state: 'COMPLETED' }, 'Order completed')" [disabled]="account.busy()">Complete order</button>
+              }
+            }
+          </section>
+        }
+      }
       <footer class="footer"><span>© 2026 CartSync · Built for better campus runs.</span><span><i></i> Campus demo <b>·</b> no real orders or payments</span></footer>
     </div>
   </main>

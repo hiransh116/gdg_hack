@@ -5,3 +5,6 @@ node_modules/
 private-inputs/
 final-test/
 *.local.json
+.firebase/
+.firebase-data/
+*-debug.log*
