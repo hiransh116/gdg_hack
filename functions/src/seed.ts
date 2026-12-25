@@ -34,8 +34,15 @@ async function seed(): Promise<void> {
   const batch = db.batch();
   const referenceProducts = JSON.parse(readFileSync(resolve(__dirname, '../../data/catalog-reference.json'), 'utf8')) as { id: string; [key: string]: unknown }[];
   const indiaDemoProducts = JSON.parse(readFileSync(resolve(__dirname, '../../data/catalog-demo-india.json'), 'utf8')) as { id: string; [key: string]: unknown }[];
-  for (const { id, ...product } of referenceProducts) batch.set(db.doc(`catalog/${id}`), product, { merge: true });
-  for (const { id, ...product } of indiaDemoProducts) batch.set(db.doc(`catalog/${id}`), product, { merge: true });
+  // Keep the expanded catalog within Firestore's per-batch write limit.
+  const catalogProducts = [...referenceProducts, ...indiaDemoProducts];
+  for (let offset = 0; offset < catalogProducts.length; offset += 400) {
+    const catalogBatch = db.batch();
+    for (const { id, ...product } of catalogProducts.slice(offset, offset + 400)) {
+      catalogBatch.set(db.doc(`catalog/${id}`), product, { merge: true });
+    }
+    await catalogBatch.commit();
+  }
   for (const { id, ...product } of products) batch.set(db.doc(`catalog/${id}`), { ...product, merchantId: 'demo-store', available: true });
   for (const point of panIndiaPickupPoints) {
     batch.set(db.doc(`pickupPoints/${point.id}`), { label: point.label, city: point.city, lat: point.lat, lng: point.lng, active: true }, { merge: true });
