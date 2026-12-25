@@ -73,7 +73,7 @@ import { formatRupees } from '../models/cartsync.models';
         @if (store.cartCount() === 0) {
           <p>Add products to your cart first (<a routerLink="/discover">go to catalog</a>) before hosting or joining.</p>
         } @else if (store.cartLocked()) {
-          <p>You are already in an active pool. <a [routerLink]="['/groups', store.activeOrder()!.id]">View your active pool →</a></p>
+          <p>You are already in an active pool. <a [routerLink]="['/groups', store.activePoolId()]">View your active pool →</a></p>
         }
       </div>
 

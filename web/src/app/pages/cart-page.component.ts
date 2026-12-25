@@ -53,6 +53,7 @@ import {
                   <div class="cart-item-info">
                     <strong>{{ item.name }}</strong>
                     <small>{{ item.pack }} · {{ formatMoney(item.pricePaise) }} each</small>
+                    @if (item.available === false) { <small>Unavailable — remove this item before joining a pool.</small> }
                   </div>
                   <div class="quantity-control">
                     <button
@@ -64,9 +65,9 @@ import {
                     </button>
                     <b>{{ item.qty }}</b>
                     <button
-                      [disabled]="store.account.busy() || store.cartLocked()"
                       (click)="store.addProduct(item.id)"
                       [attr.aria-label]="'Increase ' + item.name"
+                      [disabled]="store.account.busy() || store.cartLocked() || item.available === false"
                     >
                       +
                     </button>

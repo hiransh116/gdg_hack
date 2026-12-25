@@ -154,6 +154,7 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
                   <p class="product-brand">{{ product.category }}</p>
                   <h3>{{ product.name }}</h3>
                   <p class="product-pack">{{ product.pack }}</p>
+                  @if (product.available === false) { <small>Unavailable — remove from cart to continue</small> }
                 </div>
                 <div class="product-buy">
                   <div class="product-price">
@@ -168,7 +169,7 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
                   @if (store.quantity(product.id) === 0) {
                     <button
                       class="add-button"
-                      [disabled]="store.account.busy()"
+                      [disabled]="store.account.busy() || store.cartLocked() || store.cartFull() || product.available === false"
                       (click)="store.addProduct(product.id)"
                       [attr.aria-label]="'Add ' + product.name"
                       [title]="store.cartFull() ? 'Max 6 different products per demo cart' : 'Add to cart'"
@@ -186,9 +187,9 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
                       </button>
                       <b>{{ store.quantity(product.id) }}</b>
                       <button
-                        [disabled]="store.account.busy() || store.cartLocked()"
                         (click)="store.addProduct(product.id)"
                         [attr.aria-label]="'Add one ' + product.name"
+                        [disabled]="store.account.busy() || store.cartLocked() || product.available === false"
                       >
                         +
                       </button>
@@ -339,6 +340,7 @@ export class DiscoverPageComponent {
   readonly filteredProducts = computed(() => {
     const term = this.query().trim().toLowerCase();
     const matches = this.store.products().filter((product) => {
+      if (product.available === false && this.store.quantity(product.id) === 0) return false;
       const categoryMatch =
         this.selectedCategory() === 'All items' || product.category === this.selectedCategory();
       const textMatch =

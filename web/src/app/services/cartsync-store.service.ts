@@ -127,6 +127,7 @@ export class CartSyncStore {
   );
 
   readonly orders = computed<GroupOrder[]>(() => (this.account.orders() ?? []) as GroupOrder[]);
+  readonly activePoolId = computed(() => this.account.activeGroupId?.() ?? this.activeOrder()?.id ?? null);
   readonly activeOrder = computed(() => {
     const groupId = this.account.activeGroupId?.() ?? null;
     if (groupId) {
@@ -249,6 +250,10 @@ export class CartSyncStore {
   }
 
   async addProduct(productId: string): Promise<void> {
+    if (this.productMap().get(productId)?.available === false) {
+      this.account.error.set('This product is unavailable. You can remove it from your cart.');
+      return;
+    }
     if (this.cartLocked()) {
       const msg = 'Leave or complete your active pool before editing your cart.';
       this.account.error.set(msg);
