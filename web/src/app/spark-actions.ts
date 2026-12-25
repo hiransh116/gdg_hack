@@ -1,7 +1,7 @@
 import type { User } from 'firebase/auth';
 import {
-  arrayRemove, arrayUnion, deleteField, doc, increment, runTransaction,
-  serverTimestamp, Timestamp,
+  arrayRemove, arrayUnion, deleteField, doc, getDoc, increment, runTransaction,
+  serverTimestamp, setDoc, Timestamp,
 } from 'firebase/firestore';
 import type { Firestore, Transaction } from 'firebase/firestore';
 
@@ -67,6 +67,22 @@ export async function executeSparkAction(db: Firestore, user: User, name: string
       tx.set(receiptRef, { productId, delta, version, createdAt: serverTimestamp() });
       return { quantity };
     });
+  }
+  if (name === 'createPickupPoint') {
+    const pickupPointId = id(data['pickupPointId']);
+    const label = typeof data['label'] === 'string' ? data['label'].trim().slice(0, 100) : '';
+    const lat = Number(data['lat']);
+    const lng = Number(data['lng']);
+    if (!label) throw new Error('Enter a pickup spot name.');
+    if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+      throw new Error('Invalid pickup coordinates.');
+    }
+    const pointRef = doc(db, 'pickupPoints', pickupPointId);
+    const existing = await getDoc(pointRef);
+    if (!existing.exists()) {
+      await setDoc(pointRef, { label, lat, lng, active: true, createdBy: uid, createdAt: serverTimestamp() });
+    }
+    return { pickupPointId };
   }
   if (name === 'createPool') {
     const poolId = id(data['requestId']);

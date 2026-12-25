@@ -217,4 +217,20 @@ describe('App', () => {
     expect(pin).toMatch(/^\d{4}$/);
     expect(store.pickupPinFor('pool-123', 'user-abc')).toBe(pin);
   });
+
+  it('hosts a pool at the user map-pinned location', async () => {
+    const store = TestBed.inject(CartSyncStore);
+    mockAccount.savedCart.set({ milk: 2 });
+    store.setCustomCoords(19.076, 72.8777, 'Bandra West');
+    const poolId = await store.createPoolAtSelectedLocation('Bandra Metro Exit');
+    expect(poolId).toBeTruthy();
+    expect(mockAccount.call).toHaveBeenCalledWith(
+      'createPickupPoint',
+      expect.objectContaining({ label: 'Bandra Metro Exit', lat: 19.076, lng: 72.8777 }),
+    );
+    expect(mockAccount.call).toHaveBeenCalledWith(
+      'createPool',
+      expect.objectContaining({ requestId: poolId }),
+    );
+  });
 });

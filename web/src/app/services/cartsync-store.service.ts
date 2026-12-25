@@ -189,6 +189,13 @@ export class CartSyncStore {
   readonly areaDisplayLabel = computed(
     () => this.customLocationLabel() || this.selectedLandmark().label,
   );
+  readonly nearestPickupPoints = computed(() => {
+    return [...this.pickupPoints()].sort((a, b) => {
+      const da = this.distanceToPickupPoint(a.id) ?? Number.MAX_SAFE_INTEGER;
+      const db = this.distanceToPickupPoint(b.id) ?? Number.MAX_SAFE_INTEGER;
+      return da - db;
+    });
+  });
 
   distanceToPickupPoint(pickupPointId: string): number | null {
     const origin = this.effectiveOrigin();
@@ -392,6 +399,27 @@ export class CartSyncStore {
     } catch {
       return null;
     }
+  }
+
+  async createPoolAtSelectedLocation(customLabel?: string): Promise<string | null> {
+    if (this.cartCount() === 0) {
+      this.account.error.set('Add at least one item to your cart before hosting a pool.');
+      return null;
+    }
+    if (this.activeOrder()) {
+      this.account.error.set('You already have an active pool order.');
+      return null;
+    }
+    const { lat, lng } = this.effectiveOrigin();
+    const label = (customLabel?.trim() || this.areaDisplayLabel()).slice(0, 100);
+    const pickupPointId = `pin-${crypto.randomUUID().slice(0, 12)}`;
+    const ok = await this.perform(
+      'createPickupPoint',
+      { pickupPointId, label, lat, lng },
+      'Pickup spot pinned',
+    );
+    if (!ok) return null;
+    return this.createPool(pickupPointId);
   }
 
   async createPool(pickupPointId: string): Promise<string | null> {

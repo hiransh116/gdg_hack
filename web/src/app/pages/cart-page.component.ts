@@ -153,7 +153,14 @@ import {
 
             <div class="summary-actions">
               <a class="hero-button full-width" routerLink="/pools">Find or join a nearby pool ↗</a>
-              @for (point of store.pickupPoints(); track point.id) {
+              <button
+                class="secondary-button full-width"
+                [disabled]="store.account.busy() || store.cartLocked()"
+                (click)="hostAtPinned()"
+              >
+                Host pool at {{ store.areaDisplayLabel() }}
+              </button>
+              @for (point of store.nearestPickupPoints().slice(0, 2); track point.id) {
                 <button
                   class="secondary-button full-width"
                   [disabled]="store.account.busy() || store.cartLocked()"
@@ -190,6 +197,13 @@ export class CartPageComponent {
 
   formatMoney(paise: number): string {
     return formatRupees(paise);
+  }
+
+  async hostAtPinned(): Promise<void> {
+    const poolId = await this.store.createPoolAtSelectedLocation();
+    if (poolId) {
+      await this.router.navigate(['/groups', poolId]);
+    }
   }
 
   async hostAt(pickupPointId: string): Promise<void> {

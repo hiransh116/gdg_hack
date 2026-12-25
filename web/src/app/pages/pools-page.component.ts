@@ -76,10 +76,33 @@ import { formatRupees } from '../models/cartsync.models';
 
       <app-nearby-map />
 
-      <div class="create-pool-actions">
-        @for (point of store.pickupPoints(); track point.id) {
+      <div class="host-pin-box">
+        <div class="host-pin-info">
+          <strong>Host a pool at your selected map location</strong>
+          <small>{{ store.areaDisplayLabel() }} ({{ store.effectiveOrigin().lat.toFixed(4) }}, {{ store.effectiveOrigin().lng.toFixed(4) }})</small>
+        </div>
+        <div class="host-pin-controls">
+          <input
+            type="text"
+            aria-label="Custom pickup landmark name"
+            placeholder="Optional spot name (e.g. Metro Gate 2)"
+            [value]="customSpotLabel()"
+            (input)="customSpotLabel.set($any($event.target).value)"
+          />
           <button
-            class="hero-button"
+            class="hero-button compact-btn"
+            [disabled]="store.account.busy() || store.cartCount() === 0 || store.cartLocked()"
+            (click)="hostAtPinnedLocation()"
+          >
+            Host pool at this pin ↗
+          </button>
+        </div>
+      </div>
+
+      <div class="create-pool-actions">
+        @for (point of store.nearestPickupPoints().slice(0, 4); track point.id) {
+          <button
+            class="secondary-button"
             [disabled]="store.account.busy() || store.cartCount() === 0 || store.cartLocked()"
             (click)="hostPool(point.id)"
           >
@@ -181,6 +204,7 @@ export class PoolsPageComponent {
   readonly landmarks = CAMPUS_LANDMARKS;
   readonly onlyWithinRadius = signal(false);
   readonly locationQuery = signal('');
+  readonly customSpotLabel = signal('');
 
   readonly visiblePools = computed(() =>
     this.onlyWithinRadius()
@@ -195,6 +219,14 @@ export class PoolsPageComponent {
   async onSearchLocation(event: Event): Promise<void> {
     event.preventDefault();
     await this.store.searchIndiaLocation(this.locationQuery());
+  }
+
+  async hostAtPinnedLocation(): Promise<void> {
+    const poolId = await this.store.createPoolAtSelectedLocation(this.customSpotLabel());
+    if (poolId) {
+      this.customSpotLabel.set('');
+      await this.router.navigate(['/groups', poolId]);
+    }
   }
 
   async hostPool(pickupPointId: string): Promise<void> {

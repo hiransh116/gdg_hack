@@ -162,6 +162,24 @@ export const confirmPickup = onCall(options, async (request) => {
   return { collected: true };
 });
 
+export const createPickupPoint = onCall(options, async (request) => {
+  const uid = identity(request);
+  const pickupPointId = identifier(request.data?.pickupPointId);
+  const label = String(request.data?.label ?? '').trim().slice(0, 100);
+  const lat = Number(request.data?.lat);
+  const lng = Number(request.data?.lng);
+  if (!label) throw new HttpsError('invalid-argument', 'Provide a pickup spot label.');
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+    throw new HttpsError('invalid-argument', 'Invalid coordinates.');
+  }
+  const ref = db.doc(`pickupPoints/${pickupPointId}`);
+  const existing = await ref.get();
+  if (!existing.exists) {
+    await ref.create({ label, lat, lng, active: true, createdBy: uid, createdAt: FieldValue.serverTimestamp() });
+  }
+  return { pickupPointId };
+});
+
 export const createPool = onCall(options, async (request) => {
   const uid = identity(request);
   const pickupPointId = identifier(request.data?.pickupPointId);
