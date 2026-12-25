@@ -40,6 +40,27 @@ test('Spark actions enforce ownership, price integrity, concurrent capacity and 
       await member.call('changeCart', data);
       assert.equal((await getDoc(doc(member.db, 'carts', member.uid))).data()!['items'].milk, 1);
     }
+    // Stock can change after saving a cart: users must still be able to remove it.
+    const soldOutOwner=others.at(-1)!;
+    await soldOutOwner.call('changeCart',{productId:'milk',delta:1,requestId:crypto.randomUUID()});
+    await environment.withSecurityRulesDisabled(async context=>{
+      const {doc,updateDoc}=await import('../../node_modules/firebase/firestore/dist/index.mjs');
+      await updateDoc(doc(context.firestore(),'catalog','milk'),{available:false});
+    });
+    await assert.rejects(soldOutOwner.call('changeCart',{productId:'milk',delta:1,requestId:crypto.randomUUID()}));
+    await soldOutOwner.call('changeCart',{productId:'milk',delta:-1,requestId:crypto.randomUUID()});
+    await soldOutOwner.call('changeCart',{productId:'milk',delta:-1,requestId:crypto.randomUUID()});
+    const empty=(await getDoc(doc(soldOutOwner.db,'carts',soldOutOwner.uid))).data()!;
+    assert.deepEqual(empty['items'],{});
+    const negativeId=crypto.randomUUID();const negative=writeBatch(soldOutOwner.db);
+    negative.set(doc(soldOutOwner.db,'carts',soldOutOwner.uid),{...empty,items:{milk:-1},version:empty['version']+1,lastRequestId:negativeId,updatedAt:serverTimestamp()});
+    negative.set(doc(soldOutOwner.db,'users',soldOutOwner.uid,'requests',negativeId),{productId:'milk',delta:-1,version:empty['version']+1,createdAt:serverTimestamp()});
+    await assertFails(negative.commit());
+    await environment.withSecurityRulesDisabled(async context=>{
+      const {doc,updateDoc}=await import('../../node_modules/firebase/firestore/dist/index.mjs');
+      await updateDoc(doc(context.firestore(),'catalog','milk'),{available:true});
+    });
+    await soldOutOwner.call('changeCart',{productId:'milk',delta:1,requestId:crypto.randomUUID()});
     for (const productId of products.slice(1)) await host.call('changeCart', { productId, delta: 1, requestId: crypto.randomUUID() });
     await assert.rejects(host.call('changeCart', { productId: 'extra-line', delta: 1, requestId: crypto.randomUUID() }), /6 different/);
     await assert.rejects(others[0].call('changeCart', { productId: 'unavailable', delta: 1, requestId: crypto.randomUUID() }));

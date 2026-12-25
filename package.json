@@ -15,7 +15,7 @@
     "firebase:local-backend": "node tools/start-firebase.mjs --hosted",
     "firebase:seed": "node tools/seed-firebase.mjs",
     "test:firebase": "node --test tests/firebase.integration.test.mjs",
-    "test:spark": "node --test web/integration/spark.mts"
+    "test:spark": "node --test --test-concurrency=1 web/integration/spark.mts web/integration/team.mts"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
