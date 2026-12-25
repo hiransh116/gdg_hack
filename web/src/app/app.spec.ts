@@ -15,6 +15,7 @@ function createMockAccount() {
     busy: signal(false),
     error: signal(''),
     savedCart: signal<Record<string, number>>({}),
+    activeGroupId: signal<string|null>(null),
     memberships: signal<string[]>([]),
     catalog: signal<any[]>([]),
     lobby: signal<any[]>([]),
@@ -44,6 +45,28 @@ describe('App', () => {
     const fixture = TestBed.createComponent(App);
     const app = fixture.componentInstance;
     expect(app).toBeTruthy();
+  });
+
+  it('renders the active pool link before its group snapshot has loaded', async () => {
+    const fixture=TestBed.createComponent(App);const router=TestBed.inject(Router);
+    mockAccount.user.set({uid:'test',displayName:'Shopper'});
+    mockAccount.catalog.set([{id:'milk',name:'Milk',pack:'500 ml',pricePaise:2800,category:'Dairy'}]);
+    mockAccount.savedCart.set({milk:1});mockAccount.activeGroupId.set('pool-loading');
+    await router.navigateByUrl('/pools');await fixture.whenStable();
+    const root=fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('a[href="/groups/pool-loading"]')?.textContent).toContain('View your active pool');
+  });
+
+  it('keeps a sold-out cart item visible and removable while preventing increases',async()=>{
+    const fixture=TestBed.createComponent(App);const router=TestBed.inject(Router);
+    mockAccount.user.set({uid:'test'});mockAccount.savedCart.set({milk:2});
+    mockAccount.catalog.set([{id:'milk',name:'Milk',pack:'500 ml',pricePaise:2800,category:'Dairy',available:false}]);
+    await router.navigateByUrl('/cart');await fixture.whenStable();
+    const root=fixture.nativeElement as HTMLElement;
+    expect(root.textContent).toContain('Unavailable');
+    expect(root.querySelector<HTMLButtonElement>('button[aria-label="Increase Milk"]')?.disabled).toBe(true);
+    root.querySelector<HTMLButtonElement>('button[aria-label="Decrease Milk"]')!.click();await fixture.whenStable();
+    expect(mockAccount.call).toHaveBeenCalledWith('changeCart',expect.objectContaining({productId:'milk',delta:-1}));
   });
 
   it('shows Google sign-in before accessing a private shopping session', async () => {

@@ -53,7 +53,12 @@ service cloud.firestore {
         let previous = resource == null ? {} : resource.data;
         let receipt = getAfter(/databases/$(database)/documents/users/$(uid)/requests/$(next.lastRequestId)).data;
         return own(uid) && next.keys().hasOnly(['uid','items','version','lastRequestId','updatedAt'])
-          && next.uid == uid && next.updatedAt == request.time && validItems(next.items)
+          && next.uid == uid && next.updatedAt == request.time && next.items is map
+          && (receipt.delta == -1
+            ? (previous.get('items',{}).get(receipt.productId,0) is int
+              && previous.get('items',{}).get(receipt.productId,0) > 0
+              && (!(receipt.productId in next.items) || next.items[receipt.productId] > 0))
+            : validItems(next.items))
           && next.version == previous.get('version',0) + 1
           && previous.get('activeGroupId','') == ''
           && !exists(/databases/$(database)/documents/users/$(uid)/requests/$(next.lastRequestId))

@@ -60,7 +60,8 @@ export async function executeSparkAction(db: Firestore, user: User, name: string
       if (quantity < 0 || quantity > 100) throw new Error('Quantity must be between 0 and 100.');
       if (quantity === 0) delete items[productId];
       else items[productId] = quantity;
-      if (Object.keys(items).length) await quote(tx, db, items);
+      // Reducing an existing line must remain possible after a product sells out.
+      if (delta === 1 && Object.keys(items).length) await quote(tx, db, items);
       const version = (cart?.['version'] ?? 0) + 1;
       tx.set(cartRef, { uid, items, version, lastRequestId: requestId, updatedAt: serverTimestamp() });
       tx.set(receiptRef, { productId, delta, version, createdAt: serverTimestamp() });
