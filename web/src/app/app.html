@@ -1,10 +1,19 @@
 <div class="app-shell" [class.dark-theme]="isDarkTheme()">
   @if (!account.user()) {
     <div class="auth-overlay">
+      <button
+        type="button"
+        class="theme-toggle-btn auth-theme-toggle"
+        aria-label="Toggle color theme"
+        (click)="cycleThemeMode()"
+      >
+        <span>{{ themeMode() === 'auto' ? '🌓' : themeMode() === 'dark' ? '🌙' : '☀️' }}</span>
+        <small>{{ themeMode() === 'auto' ? 'Auto' : themeMode() === 'dark' ? 'Dark' : 'Light' }}</small>
+      </button>
       <section class="auth-card" aria-labelledby="login-title">
         <div class="brand">cartsync.</div>
-        <h1 id="login-title">Your campus. Your community.</h1>
-        <p>Sign in to save your cart, join a pickup pool, and follow your order.</p>
+        <h1 id="login-title">Your neighbourhood. Your community.</h1>
+        <p>Sign in to save your cart, join a nearby pickup pool across India, and follow your order.</p>
         <button
           class="hero-button"
           (click)="account.login()"
@@ -24,14 +33,13 @@
         }
       </section>
     </div>
-  }
-
-  @if (account.user() && account.error()) {
-    <div class="account-banner" role="alert">
-      {{ account.error() }}
-      <button (click)="account.error.set('')">Dismiss</button>
-    </div>
-  }
+  } @else {
+    @if (account.error()) {
+      <div class="account-banner" role="alert">
+        {{ account.error() }}
+        <button (click)="account.error.set('')">Dismiss</button>
+      </div>
+    }
 
   <aside class="sidebar" aria-label="Main navigation">
     <a class="brand" routerLink="/discover" aria-label="CartSync home">
@@ -200,4 +208,5 @@
     <a routerLink="/orders" routerLinkActive="active"><span>▤</span><small>Orders</small></a>
     <a routerLink="/assistant" routerLinkActive="active"><span>✳</span><small>AI</small></a>
   </nav>
+  }
 </div>
