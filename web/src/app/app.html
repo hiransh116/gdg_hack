@@ -1,4 +1,4 @@
-<div class="app-shell">
+<div class="app-shell" [class.dark-theme]="isDarkTheme()">
   @if (!account.user()) {
     <div class="auth-overlay">
       <section class="auth-card" aria-labelledby="login-title">

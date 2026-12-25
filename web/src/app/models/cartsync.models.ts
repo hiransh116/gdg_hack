@@ -91,6 +91,8 @@ export interface AssistantProposalLine {
   pack: string;
   pricePaise: number;
   qty: number;
+  imageUrl?: string;
+emoji?: string;
   selected: boolean;
 }
 

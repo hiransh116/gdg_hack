@@ -55,16 +55,29 @@ import { AssistantProposalLine, MAX_CART_LINES, formatRupees } from '../models/c
                   @for (line of proposals(); track line.itemId) {
                     <li>
                       <label class="proposal-item">
-                        <input
-                          type="checkbox"
-                          [checked]="line.selected"
-                          (change)="toggleLine(line.itemId)"
-                        />
-                        <span>
-                          <strong>{{ line.name }}</strong>
-                          <small>{{ line.pack }} · {{ formatMoney(line.pricePaise) }} × {{ line.qty }}</small>
-                        </span>
-                      </label>
+  <input
+    type="checkbox"
+    [checked]="line.selected"
+    (change)="toggleLine(line.itemId)"
+  />
+
+  <div class="proposal-image">
+    @if (line.imageUrl) {
+      <img
+        [src]="line.imageUrl"
+        [alt]="line.name"
+        loading="lazy"
+      />
+    } @else {
+      <span>{{ line.emoji || '🛍️' }}</span>
+    }
+  </div>
+
+  <span>
+    <strong>{{ line.name }}</strong>
+    <small>{{ line.pack }} · {{ formatMoney(line.pricePaise) }} × {{ line.qty }}</small>
+  </span>
+</label>
                       <span class="proposal-total">{{ formatMoney(line.pricePaise * line.qty) }}</span>
                     </li>
                   }
@@ -188,14 +201,16 @@ export class AssistantPageComponent {
         if (existing) {
           existing.qty = Math.min(10, existing.qty + qty);
         } else {
-          matched.set(best.id, {
-            itemId: best.id,
-            name: best.name,
-            pack: best.pack,
-            pricePaise: best.pricePaise,
-            qty,
-            selected: true,
-          });
+     matched.set(best.id, {
+  itemId: best.id,
+  name: best.name,
+  pack: best.pack,
+  pricePaise: best.pricePaise,
+  imageUrl: best.imageUrl,
+  emoji: best.emoji,
+  qty,
+  selected: true,
+});
         }
       } else {
         missing.push(clause);
