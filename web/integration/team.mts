@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { initializeTestEnvironment, assertFails } from '@firebase/rules-unit-testing';
 import { initializeApp, deleteApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, GoogleAuthProvider, signInWithCredential, signOut } from 'firebase/auth';
-import { collection, connectFirestoreEmulator, doc, getDocFromServer, getFirestore, onSnapshot, query, where } from 'firebase/firestore';
+import { collection, connectFirestoreEmulator, doc, getDocFromServer, getFirestore, onSnapshot, query, where, serverTimestamp, setDoc } from 'firebase/firestore';
 import { executeSparkAction } from '../src/app/spark-actions.ts';
 
 async function eventually(check:()=>boolean, label:string) {
@@ -24,7 +24,6 @@ test('four Google-emulator accounts retain private carts and receive shared pool
   await env.withSecurityRulesDisabled(async context=>{
     const {doc,setDoc}=await import('../../node_modules/firebase/firestore/dist/index.mjs');
     for(const product of products) await setDoc(doc(context.firestore(),'catalog',product.id),{available:true,merchantId:'demo-store',pricePaise:product.pricePaise});
-    await setDoc(doc(context.firestore(),'pickupPoints',pointId),{label:'Four-member test pickup',active:true});
   });
   const users=Array.from({length:4},(_,i)=>{
     const app=initializeApp({projectId,apiKey:'demo-api-key',authDomain:'demo-cartsync.firebaseapp.com'},`team-${run}-${i}`);
@@ -56,6 +55,16 @@ test('four Google-emulator accounts retain private carts and receive shared pool
     unsubscribe.push(onSnapshot(query(collection(returning.db,'groups'),where('memberIds','array-contains',returning.uid)),snapshot=>updates.set(returning.uid,snapshot.docs.map(d=>({id:d.id,...d.data()}))),error=>errors.push(error)));
     assert.equal((await getDocFromServer(doc(returning.db,'carts',returning.uid))).data()!['items'][products[0].id],2);
     const [host,...guests]=users;
+    const pin={pickupPointId:pointId,label:'Four-member map pickup',lat:22.52,lng:75.92};
+    await host.call('createPickupPoint',pin);
+    await host.call('createPickupPoint',pin);
+    const point=(await getDocFromServer(doc(guests[0].db,'pickupPoints',pointId))).data()!;
+    assert.equal(point['createdBy'],host.uid);assert.equal(point['lat'],pin.lat);
+    await assert.rejects(host.call('createPickupPoint',{...pin,pickupPointId:`invalid-${run}`,lat:91}),/coordinates/i);
+    await assertFails(setDoc(doc(guests[0].db,'pickupPoints',pointId),{...point,label:'Overwrite another pickup'}));
+    await assertFails(setDoc(doc(guests[0].db,'pickupPoints',`invalid-${run}`),{
+      label:'Invalid coordinates',lat:91,lng:75.92,active:true,createdBy:guests[0].uid,createdAt:serverTimestamp(),
+    }));
     await assertFails(getDocFromServer(doc(guests[0].db,'carts',host.uid)));
     await host.call('createPool',{pickupPointId:pointId,requestId:poolId});
     await Promise.all(guests.map(member=>member.call('joinPool',{poolId})));
