@@ -279,3 +279,526 @@ a { color: inherit; }
   .mobile-bottom-nav a span { font-size: 17px; line-height: 1.1; }
   .mobile-bottom-nav a.active { color: var(--green); font-weight: 700; background: #edf3e9; }
 }
+
+
+
+
+
+/* =================================
+   CartSync - Premium Dark Theme
+================================= */
+
+.app-shell.dark-theme {
+  --ink: #f1f5f2;
+  --green: #65dc8a;
+  --muted: #a0aaa5;
+  --line: #2b3338;
+
+  background: #101417;
+  color: var(--ink);
+}
+
+/* Main background */
+.app-shell.dark-theme .main-content,
+.app-shell.dark-theme .content-wrap {
+  background: #101417;
+}
+
+/* Sidebar and topbar */
+.app-shell.dark-theme .sidebar,
+.app-shell.dark-theme .topbar,
+.app-shell.dark-theme .mobile-bottom-nav {
+  background: #151b20;
+  border-color: #2b3338;
+}
+
+.app-shell.dark-theme .brand {
+  color: #f1f5f2;
+}
+
+.app-shell.dark-theme .nav-item {
+  color: #c0c9c4;
+}
+
+.app-shell.dark-theme .nav-item.active {
+  background: #203c2c;
+  color: #78e69a;
+}
+
+.app-shell.dark-theme .nav-count {
+  background: #26332c;
+  color: #f1f5f2;
+}
+
+.app-shell.dark-theme .sidebar-note {
+  background: #1b2520;
+  color: #f1f5f2;
+}
+
+.app-shell.dark-theme .mobile-bottom-nav a {
+  color: #a0aaa5;
+}
+
+.app-shell.dark-theme .mobile-bottom-nav a.active {
+  background: #203c2c;
+  color: #78e69a;
+}
+
+/* Headings and text */
+.app-shell.dark-theme h1,
+.app-shell.dark-theme h2,
+.app-shell.dark-theme h3,
+.app-shell.dark-theme strong,
+.app-shell.dark-theme .breadcrumbs strong,
+.app-shell.dark-theme .product-info h3 {
+  color: #f1f5f2;
+}
+
+.app-shell.dark-theme p,
+.app-shell.dark-theme small,
+.app-shell.dark-theme .product-pack,
+.app-shell.dark-theme .product-brand,
+.app-shell.dark-theme .catalog-disclaimer,
+.app-shell.dark-theme .catalog-context,
+.app-shell.dark-theme .list-distance,
+.app-shell.dark-theme .pool-progress-row,
+.app-shell.dark-theme .notif-item p {
+  color: #a0aaa5;
+}
+
+/* Cards and panels */
+.app-shell.dark-theme .product-card,
+.app-shell.dark-theme .pool-panel,
+.app-shell.dark-theme .pool-list-card,
+.app-shell.dark-theme .order-empty,
+.app-shell.dark-theme .empty-state,
+.app-shell.dark-theme .joined-order-card,
+.app-shell.dark-theme .cart-panel,
+.app-shell.dark-theme .cart-summary-panel,
+.app-shell.dark-theme .wallet-card,
+.app-shell.dark-theme .order-detail-card,
+.app-shell.dark-theme .notifications-popover,
+.app-shell.dark-theme .cart-dock,
+.app-shell.dark-theme .toast-message,
+.app-shell.dark-theme .pool-filter-bar {
+  background: #1a2228;
+  border-color: #2d383e;
+  color: #f1f5f2;
+}
+
+/* Product image area */
+.app-shell.dark-theme .product-art {
+  background: #202a30;
+  border-color: #2d383e;
+}
+
+.app-shell.dark-theme .product-art.sky,
+.app-shell.dark-theme .product-art.mint {
+  background: #202d2c;
+}
+
+.app-shell.dark-theme .product-art.sand,
+.app-shell.dark-theme .product-art.lemon {
+  background: #302d25;
+}
+
+.app-shell.dark-theme .product-art.peach,
+.app-shell.dark-theme .product-art.rose {
+  background: #30272a;
+}
+
+/* Search and form controls */
+.app-shell.dark-theme .search-box,
+.app-shell.dark-theme input,
+.app-shell.dark-theme select,
+.app-shell.dark-theme textarea,
+.app-shell.dark-theme .assistant-label textarea {
+  background: #202a30;
+  color: #f1f5f2;
+  border-color: #36434a;
+}
+
+.app-shell.dark-theme input::placeholder,
+.app-shell.dark-theme textarea::placeholder {
+  color: #929e98;
+}
+
+/* Category chips and buttons */
+.app-shell.dark-theme .category-chip,
+.app-shell.dark-theme .catalog-toolbar select,
+.app-shell.dark-theme .filter-group select,
+.app-shell.dark-theme .radius-line button,
+.app-shell.dark-theme .radius-chip,
+.app-shell.dark-theme .secondary-button,
+.app-shell.dark-theme .add-button,
+.app-shell.dark-theme .quantity-control button,
+.app-shell.dark-theme .clear-search {
+  background: #26332e;
+  color: #c9f2d5;
+  border-color: #3a5946;
+}
+
+.app-shell.dark-theme .category-chip.selected,
+.app-shell.dark-theme .join-button,
+.app-shell.dark-theme .empty-state button {
+  background: #287747;
+  color: white;
+  border-color: #287747;
+}
+
+.app-shell.dark-theme .add-button:hover:not(:disabled),
+.app-shell.dark-theme .join-button:hover:not(:disabled) {
+  background: #36975b;
+}
+
+/* Product prices and highlights */
+.app-shell.dark-theme .product-price,
+.app-shell.dark-theme .dock-total,
+.app-shell.dark-theme .text-green,
+.app-shell.dark-theme .inline-link,
+.app-shell.dark-theme .sidebar-cta {
+  color: #70e394;
+}
+
+.app-shell.dark-theme .discount-tag {
+  background: #287747;
+  color: white;
+}
+
+/* Cart and wallet */
+.app-shell.dark-theme .dock-copy strong,
+.app-shell.dark-theme .cart-item-info strong {
+  color: #f1f5f2;
+}
+
+.app-shell.dark-theme .cart-product-image,
+.app-shell.dark-theme .proposal-image {
+  background: #263139;
+}
+
+.app-shell.dark-theme .threshold-box,
+.app-shell.dark-theme .merged-items li,
+.app-shell.dark-theme .ledger-list li,
+.app-shell.dark-theme .proposal-list li,
+.app-shell.dark-theme .lifecycle-steps span,
+.app-shell.dark-theme .pickup-status-pill {
+  background: #222d33;
+  color: #dce5df;
+}
+
+/* Pickup pools and maps */
+.app-shell.dark-theme .list-map,
+.app-shell.dark-theme .pool-card-top,
+.app-shell.dark-theme .pool-illustration {
+  background-color: #25332e;
+}
+
+.app-shell.dark-theme .member-avatar,
+.app-shell.dark-theme .member-plus {
+  border-color: #1a2228;
+}
+
+.app-shell.dark-theme .progress-track {
+  background: #344039;
+}
+
+/* Notifications and popovers */
+.app-shell.dark-theme .notif-item {
+  border-color: #303c42;
+}
+
+.app-shell.dark-theme .notif-head button {
+  color: #70e394;
+}
+
+/* Other elements */
+.app-shell.dark-theme .order-actions {
+  background: #1a2228;
+  border-color: #2d383e;
+  color: #f1f5f2;
+}
+
+.app-shell.dark-theme .order-actions button {
+  background: #26332e;
+  border-color: #3a5946;
+  color: #c9f2d5;
+}
+
+.app-shell.dark-theme .state-open,
+.app-shell.dark-theme .state-completed,
+.app-shell.dark-theme .lifecycle-steps span.active {
+  background: #203c2c;
+  color: #8ce9a7;
+}
+
+.app-shell.dark-theme .joined-order-card,
+.app-shell.dark-theme .cart-item-row {
+  border-color: #2d383e;
+}
+
+.app-shell.dark-theme .account-banner {
+  background: #382d20;
+  color: #f3d6a7;
+}
+
+.app-shell.dark-theme .auth-overlay {
+  background: #101417;
+}
+
+.app-shell.dark-theme .auth-card {
+  background: #1a2228;
+  border-color: #2d383e;
+  color: #f1f5f2;
+}
+
+.app-shell.dark-theme .auth-card p,
+.app-shell.dark-theme .auth-card small {
+  color: #a0aaa5;
+}
+
+.app-shell.dark-theme .footer {
+  border-color: #2d383e;
+  color: #a0aaa5;
+}
+
+/* Focus visibility */
+.app-shell.dark-theme button:focus-visible,
+.app-shell.dark-theme input:focus-visible,
+.app-shell.dark-theme select:focus-visible,
+.app-shell.dark-theme textarea:focus-visible {
+  outline-color: #70e394;
+}
+
+
+
+
+
+/* =================================
+   CartSync - Product Card Polish
+================================= */
+
+.product-card {
+  border-radius: 20px;
+  overflow: hidden;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.product-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12);
+}
+
+.product-art {
+  position: relative;
+  overflow: hidden;
+}
+
+.product-photo {
+  transition: transform 0.4s ease;
+}
+
+.product-card:hover .product-photo {
+  transform: scale(1.06);
+}
+
+.discount-tag,
+.in-cart-tag {
+  z-index: 2;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.product-info {
+  gap: 16px;
+}
+
+.product-info h3 {
+  transition: color 0.2s ease;
+}
+
+.product-card:hover .product-info h3 {
+  color: var(--green);
+}
+
+.add-button,
+.quantity-control button {
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
+}
+
+.add-button:hover:not(:disabled),
+.quantity-control button:hover:not(:disabled) {
+  transform: scale(1.08);
+}
+
+.add-button:active:not(:disabled),
+.quantity-control button:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.add-button:disabled,
+.quantity-control button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card,
+  .product-photo,
+  .add-button,
+  .quantity-control button {
+    transition: none;
+  }
+}
+.cart-product-image {
+  width: 76px;
+  height: 76px;
+  min-width: 76px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #edf3eb;
+  display: grid;
+  place-items: center;
+}
+
+.cart-product-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cart-product-image span {
+  font-size: 30px;
+}
+.proposal-image {
+  width: 64px;
+  height: 64px;
+  min-width: 64px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #edf3eb;
+  display: grid;
+  place-items: center;
+}
+
+.proposal-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.proposal-image span {
+  font-size: 28px;
+}
+
+.app-shell.dark-theme .proposal-image {
+  background: #26382c;
+}
+
+/* =================================
+   CartSync - Premium Hero Banner
+================================= */
+
+.app-shell.dark-theme .hero-banner {
+  min-height: 310px;
+  border: 1px solid #31553d;
+  border-radius: 20px;
+  background: #172a20;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.2);
+}
+
+.app-shell.dark-theme .hero-copy {
+  width: 65%;
+  padding: 42px;
+  background: linear-gradient(
+    90deg,
+    #172a20 55%,
+    rgba(23, 42, 32, 0.88) 78%,
+    transparent
+  );
+}
+
+.app-shell.dark-theme .hero-kicker {
+  color: #8ce9a7;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.app-shell.dark-theme .hero-copy h2 {
+  font-family: inherit;
+  font-size: clamp(36px, 4vw, 54px);
+  font-weight: 800;
+  letter-spacing: -1.8px;
+  line-height: 1.08;
+  color: #f1f5f2;
+}
+
+.app-shell.dark-theme .hero-copy h2 em {
+  color: #70e394;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.app-shell.dark-theme .hero-copy > p {
+  color: #c0d0c5;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.app-shell.dark-theme .hero-button {
+  background: #65dc8a;
+  color: #102318;
+  border-radius: 10px;
+  padding: 14px 22px;
+  font-size: 13px;
+  font-weight: 800;
+  transition: transform 0.2s, background 0.2s;
+}
+
+.app-shell.dark-theme .hero-button:hover {
+  background: #85eca3;
+  transform: translateY(-2px);
+}
+
+.app-shell.dark-theme .hero-art {
+  opacity: 0.9;
+}
+
+.app-shell.dark-theme .hero-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    #172a20 0%,
+    rgba(23, 42, 32, 0.25) 45%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+@media (max-width: 700px) {
+  .app-shell.dark-theme .hero-banner {
+    min-height: 330px;
+  }
+
+  .app-shell.dark-theme .hero-copy {
+    width: 100%;
+    padding: 28px 24px;
+    background: linear-gradient(
+      90deg,
+      rgba(23, 42, 32, 0.98) 0%,
+      rgba(23, 42, 32, 0.88) 60%,
+      rgba(23, 42, 32, 0.55) 100%
+    );
+  }
+
+  .app-shell.dark-theme .hero-copy h2 {
+    font-size: 39px;
+    max-width: 300px;
+  }
+}

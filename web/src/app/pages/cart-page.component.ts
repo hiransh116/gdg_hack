@@ -49,8 +49,23 @@ import {
 
             <div class="cart-items-list">
               @for (item of store.cartItems(); track item.id) {
-                <article class="cart-item-row">
-                  <div class="cart-item-info">
+              
+<article class="cart-item-row">
+  <div class="cart-product-image">
+    @if (item.imageUrl) {
+      <img
+        [src]="item.imageUrl"
+        [alt]="item.name"
+        loading="lazy"
+        (error)="item.imageUrl = ''"
+      />
+    } @else {
+      <span>🛍️</span>
+    }
+  </div>
+
+  <div class="cart-item-info">
+
                     <strong>{{ item.name }}</strong>
                     <small>{{ item.pack }} · {{ formatMoney(item.pricePaise) }} each</small>
                     @if (item.available === false) { <small>Unavailable — remove this item before joining a pool.</small> }
