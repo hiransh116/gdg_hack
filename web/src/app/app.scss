@@ -1029,3 +1029,21 @@ a { color: inherit; }
     max-width: 300px;
   }
 }
+.skip-link {
+  position: fixed;
+  z-index: 150;
+  top: 12px;
+  left: 12px;
+  padding: 12px 18px;
+  border-radius: 8px;
+  background: #173f32;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: underline;
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: translateY(0);
+  outline: 3px solid #e6ce8d;
+  outline-offset: 3px;
+}

@@ -34,6 +34,7 @@
       </section>
     </div>
   } @else {
+    <a class="skip-link" href="#main-content">Skip to main content</a>
     @if (account.error()) {
       <div class="account-banner" role="alert">
         {{ account.error() }}
@@ -58,29 +59,29 @@
 
     <p class="nav-label">MENU</p>
     <nav class="nav-list">
-      <a class="nav-item" routerLink="/discover" routerLinkActive="active">
+      <a class="nav-item" routerLink="/discover" routerLinkActive="active" ariaCurrentWhenActive="page">
         <span class="nav-icon">⌕</span><span>Discover</span>
       </a>
-      <a class="nav-item" routerLink="/cart" routerLinkActive="active">
+      <a class="nav-item" routerLink="/cart" routerLinkActive="active" ariaCurrentWhenActive="page">
         <span class="nav-icon">▱</span><span>Cart</span>
         @if (store.cartCount() > 0) {
           <span class="nav-count">{{ store.cartCount() }}</span>
         }
       </a>
-      <a class="nav-item" routerLink="/pools" routerLinkActive="active">
+      <a class="nav-item" routerLink="/pools" routerLinkActive="active" ariaCurrentWhenActive="page">
         <span class="nav-icon">◉</span><span>Nearby pools</span>
         <span class="nav-count">{{ store.openPools().length }}</span>
       </a>
-      <a class="nav-item" routerLink="/orders" routerLinkActive="active">
+      <a class="nav-item" routerLink="/orders" routerLinkActive="active" ariaCurrentWhenActive="page">
         <span class="nav-icon">▤</span><span>My orders</span>
         @if (store.orders().length > 0) {
           <span class="nav-count">{{ store.orders().length }}</span>
         }
       </a>
-      <a class="nav-item" routerLink="/wallet" routerLinkActive="active">
+      <a class="nav-item" routerLink="/wallet" routerLinkActive="active" ariaCurrentWhenActive="page">
         <span class="nav-icon">◈</span><span>Wallet &amp; savings</span>
       </a>
-      <a class="nav-item" routerLink="/assistant" routerLinkActive="active">
+      <a class="nav-item" routerLink="/assistant" routerLinkActive="active" ariaCurrentWhenActive="page">
         <span class="nav-icon">✳</span><span>AI Assistant</span>
       </a>
     </nav>
@@ -162,7 +163,7 @@
       </div>
     </header>
 
-    <div class="content-wrap">
+    <div class="content-wrap" id="main-content" tabindex="-1">
       <a class="mobile-area-bar" routerLink="/pools">
         <span>⌖ <b>YOUR AREA:</b> {{ store.areaDisplayLabel() }}</span>
         <small>{{ store.maxWalkM() }} m ⌄</small>
@@ -199,14 +200,14 @@
   }
 
   <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
-    <a routerLink="/discover" routerLinkActive="active"><span>⌕</span><small>Discover</small></a>
-    <a routerLink="/pools" routerLinkActive="active"><span>◉</span><small>Pools</small></a>
-    <a routerLink="/cart" routerLinkActive="active">
+    <a routerLink="/discover" routerLinkActive="active" ariaCurrentWhenActive="page"><span>⌕</span><small>Discover</small></a>
+    <a routerLink="/pools" routerLinkActive="active" ariaCurrentWhenActive="page"><span>◉</span><small>Pools</small></a>
+    <a routerLink="/cart" routerLinkActive="active" ariaCurrentWhenActive="page">
       <span>▱</span>
       <small>Cart{{ store.cartCount() ? ' (' + store.cartCount() + ')' : '' }}</small>
     </a>
-    <a routerLink="/orders" routerLinkActive="active"><span>▤</span><small>Orders</small></a>
-    <a routerLink="/assistant" routerLinkActive="active"><span>✳</span><small>AI</small></a>
+    <a routerLink="/orders" routerLinkActive="active" ariaCurrentWhenActive="page"><span>▤</span><small>Orders</small></a>
+    <a routerLink="/assistant" routerLinkActive="active" ariaCurrentWhenActive="page"><span>✳</span><small>AI</small></a>
   </nav>
   }
 </div>
