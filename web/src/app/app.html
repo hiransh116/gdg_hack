@@ -39,11 +39,11 @@
       <span>cart<span class="brand-light">sync</span><i>.</i></span>
     </a>
 
-    <a class="campus-picker" routerLink="/pools" title="Change campus landmark or radius">
+    <a class="campus-picker" routerLink="/pools" title="Change your area, pin, or radius">
       <span class="campus-icon">⌖</span>
       <span>
         <small>YOUR AREA · {{ store.maxWalkM() }} m</small>
-        <strong>{{ store.selectedLandmark().label }}</strong>
+        <strong>{{ store.areaDisplayLabel() }}</strong>
       </span>
       <span class="chevron">⌄</span>
     </a>
@@ -101,9 +101,19 @@
         <span>cart<span class="brand-light">sync</span><i>.</i></span>
       </a>
       <div class="breadcrumbs">
-        <span>Campus</span><b>/</b><strong>{{ pageTitle() }}</strong>
+        <span>India</span><b>/</b><strong>{{ pageTitle() }}</strong>
       </div>
       <div class="top-actions">
+        <button
+          type="button"
+          class="theme-toggle-btn"
+          aria-label="Toggle color theme"
+          [title]="'Theme mode: ' + themeMode() + ' (click to switch)'"
+          (click)="cycleThemeMode()"
+        >
+          <span>{{ themeMode() === 'auto' ? '🌓' : themeMode() === 'dark' ? '🌙' : '☀️' }}</span>
+          <small>{{ themeMode() === 'auto' ? 'Auto' : themeMode() === 'dark' ? 'Dark' : 'Light' }}</small>
+        </button>
         <span class="demo-tag"><span></span> DEMO MODE</span>
         <div class="notification-wrap">
           <button
@@ -145,10 +155,14 @@
     </header>
 
     <div class="content-wrap">
+      <a class="mobile-area-bar" routerLink="/pools">
+        <span>⌖ <b>YOUR AREA:</b> {{ store.areaDisplayLabel() }}</span>
+        <small>{{ store.maxWalkM() }} m ⌄</small>
+      </a>
       <router-outlet />
       <footer class="footer">
-        <span>© 2026 CartSync · Built for better campus runs.</span>
-        <span><i></i> Campus demo <b>·</b> simulated wallet &amp; reference catalog only</span>
+        <span>© 2026 CartSync · Hyperlocal group runs across India.</span>
+        <span><i></i> Demo mode <b>·</b> simulated wallet &amp; reference catalog only</span>
       </footer>
     </div>
   </main>

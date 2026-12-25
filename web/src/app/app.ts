@@ -38,16 +38,20 @@ export class App implements OnInit, OnDestroy {
 
   readonly showNotifications = signal(false);
 
-  // Stores whether dark theme should be active
-  readonly isDarkTheme = signal(false);
+  // Theme preference: 'auto' (time-based) or manual 'light' / 'dark'
+  readonly themeMode = signal<'auto' | 'light' | 'dark'>(this.readSavedThemeMode());
+  private readonly autoDark = signal(this.computeAutoDark());
+  readonly isDarkTheme = computed(() => {
+    const mode = this.themeMode();
+    if (mode === 'dark') return true;
+    if (mode === 'light') return false;
+    return this.autoDark();
+  });
 
   private themeTimer: ReturnType<typeof setInterval> | undefined;
 
   ngOnInit(): void {
-    // Check theme immediately when website loads
     this.updateTheme();
-
-    // Check again every 60 seconds
     this.themeTimer = setInterval(() => {
       this.updateTheme();
     }, 60_000);
@@ -59,13 +63,34 @@ export class App implements OnInit, OnDestroy {
     }
   }
 
-  private updateTheme(): void {
+  private readSavedThemeMode(): 'auto' | 'light' | 'dark' {
+    try {
+      const saved = window.localStorage?.getItem('cartsync.theme');
+      if (saved === 'light' || saved === 'dark' || saved === 'auto') return saved;
+    } catch { /* ignore storage restrictions */ }
+    return 'auto';
+  }
+
+  private computeAutoDark(): boolean {
     const currentHour = new Date().getHours();
+    return currentHour >= 19 || currentHour < 6;
+  }
 
-    // Dark theme: 7 PM to 5:59 AM
-    const shouldBeDark = currentHour >= 19 || currentHour < 6;
+  private updateTheme(): void {
+    this.autoDark.set(this.computeAutoDark());
+  }
 
-    this.isDarkTheme.set(shouldBeDark);
+  cycleThemeMode(): void {
+    const next: Record<'auto' | 'light' | 'dark', 'auto' | 'light' | 'dark'> = {
+      auto: 'dark',
+      dark: 'light',
+      light: 'auto',
+    };
+    const chosen = next[this.themeMode()];
+    this.themeMode.set(chosen);
+    try {
+      window.localStorage?.setItem('cartsync.theme', chosen);
+    } catch { /* ignore */ }
   }
 
   private readonly currentUrl = toSignal(

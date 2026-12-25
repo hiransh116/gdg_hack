@@ -40,10 +40,27 @@ import { AssistantProposalLine, MAX_CART_LINES, formatRupees } from '../models/c
           </div>
 
           <div class="assistant-actions">
-            <button class="hero-button compact-btn" [disabled]="!prompt().trim()" (click)="proposeCart()">
-              Build grounded proposal
+            <button
+              class="hero-button compact-btn"
+              [disabled]="!prompt().trim() || aiBusy()"
+              (click)="proposeCart()"
+            >
+              {{ aiBusy() ? 'Thinking…' : 'Build grounded proposal' }}
             </button>
+            <label class="secondary-button upload-btn">
+              <span>📷 Upload list / screenshot</span>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                hidden
+                (change)="onImageSelected($event)"
+              />
+            </label>
           </div>
+
+          @if (aiSourceLabel()) {
+            <p class="ai-source-note">{{ aiSourceLabel() }}</p>
+          }
 
           @if (hasRun()) {
             <div class="proposal-box">
@@ -125,6 +142,8 @@ export class AssistantPageComponent {
 
   readonly prompt = signal('');
   readonly hasRun = signal(false);
+  readonly aiBusy = signal(false);
+  readonly aiSourceLabel = signal('');
   readonly proposals = signal<AssistantProposalLine[]>([]);
   readonly unmatched = signal<string[]>([]);
 
@@ -146,10 +165,48 @@ export class AssistantPageComponent {
     this.proposeCart();
   }
 
-  proposeCart(): void {
+  async proposeCart(): Promise<void> {
     const raw = this.prompt().trim();
     if (!raw) return;
     this.hasRun.set(true);
+    this.aiBusy.set(true);
+    this.aiSourceLabel.set('');
+
+    try {
+      const remote = await this.store.callAiCallable<{
+        answer?: string;
+        lines?: { itemId: string; name: string; pack: string; pricePaise: number; qty: number }[];
+        unmatched?: string[];
+      }>('suggestCart', { query: raw });
+
+      if (remote && Array.isArray(remote.lines)) {
+        const productMap = this.store.productMap();
+        const mapped = remote.lines
+          .filter((l) => productMap.has(l.itemId))
+          .slice(0, MAX_CART_LINES)
+          .map((l) => {
+            const p = productMap.get(l.itemId)!;
+            return {
+              itemId: p.id,
+              name: p.name,
+              pack: p.pack,
+              pricePaise: p.pricePaise,
+              imageUrl: p.imageUrl,
+              emoji: p.emoji,
+              qty: Math.min(20, Math.max(1, l.qty)),
+              selected: true,
+            };
+          });
+        this.proposals.set(mapped);
+        this.unmatched.set(remote.unmatched ?? []);
+        this.aiSourceLabel.set('Powered by Gemini API (grounded to Firestore catalog)');
+        return;
+      }
+    } finally {
+      this.aiBusy.set(false);
+    }
+
+    this.aiSourceLabel.set('Local grounded catalog matcher (enable Cloud Functions for live Gemini)');
 
     const synonymMap: Record<string, string> = {
       doodh: 'milk',
@@ -219,6 +276,70 @@ export class AssistantPageComponent {
 
     this.proposals.set(Array.from(matched.values()).slice(0, MAX_CART_LINES));
     this.unmatched.set(missing);
+  }
+
+  async onImageSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+      this.store.showToast('Please choose an image under 4 MB.');
+      return;
+    }
+
+    this.hasRun.set(true);
+    this.aiBusy.set(true);
+    this.aiSourceLabel.set('');
+
+    try {
+      const base64 = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result ?? '');
+          resolve(result.includes(',') ? result.split(',')[1] : result);
+        };
+        reader.onerror = () => reject(new Error('Could not read file.'));
+        reader.readAsDataURL(file);
+      });
+
+      const remote = await this.store.callAiCallable<{
+        lines?: { itemId: string; qty: number }[];
+        unresolved?: string[];
+      }>('readCartImage', { imageBase64: base64, mimeType: file.type });
+
+      if (remote && Array.isArray(remote.lines)) {
+        const productMap = this.store.productMap();
+        this.proposals.set(
+          remote.lines
+            .filter((l) => productMap.has(l.itemId))
+            .slice(0, MAX_CART_LINES)
+            .map((l) => {
+              const p = productMap.get(l.itemId)!;
+              return {
+                itemId: p.id,
+                name: p.name,
+                pack: p.pack,
+                pricePaise: p.pricePaise,
+                imageUrl: p.imageUrl,
+                emoji: p.emoji,
+                qty: Math.min(20, Math.max(1, l.qty)),
+                selected: true,
+              };
+            }),
+        );
+        this.unmatched.set(remote.unresolved ?? []);
+        this.aiSourceLabel.set('Extracted via Gemini Vision (grounded to Firestore catalog)');
+      } else {
+        this.proposals.set([]);
+        this.unmatched.set([`${file.name} (Gemini Vision requires Cloud Functions + GEMINI_API_KEY)`]);
+        this.aiSourceLabel.set('Image extraction requires Cloud Functions with GEMINI_API_KEY.');
+      }
+    } catch {
+      this.store.showToast('Could not process image. Try typing your items instead.');
+    } finally {
+      this.aiBusy.set(false);
+    }
   }
 
   toggleLine(itemId: string): void {

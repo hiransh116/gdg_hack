@@ -1,25 +1,26 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { CAMPUS_LANDMARKS, CartSyncStore } from '../services/cartsync-store.service';
+import { NearbyMapComponent } from '../components/nearby-map.component';
 import { formatRupees } from '../models/cartsync.models';
 
 @Component({
   selector: 'app-pools-page',
-  imports: [RouterLink],
+  imports: [RouterLink, NearbyMapComponent],
   template: `
     <section class="subpage">
       <div class="subpage-intro">
-        <p class="eyebrow">HYPERLOCAL DISCOVERY</p>
+        <p class="eyebrow">PAN-INDIA HYPERLOCAL DISCOVERY</p>
         <h1>Nearby pickup pools <span>✳</span></h1>
-        <p>Choose a public campus landmark (or temporary browser location) and walking radius to find compatible pools.</p>
+        <p>Select any city or neighbourhood in India, use live GPS, or enter your locality/pincode to discover or host nearby pools.</p>
       </div>
 
       <div class="pool-filter-bar hyperlocal-bar">
         <div class="filter-group">
           <label>
-            <small>YOUR COARSE LANDMARK (PRIVATE)</small>
+            <small>REGION PRESET (INDIA)</small>
             <select
-              aria-label="Select campus landmark"
+              aria-label="Select region in India"
               [value]="store.selectedLandmark().id"
               (change)="store.selectLandmark($any($event.target).value)"
             >
@@ -29,21 +30,37 @@ import { formatRupees } from '../models/cartsync.models';
             </select>
           </label>
           <button type="button" class="secondary-button" (click)="store.requestBrowserLocation()">
-            {{ store.gpsStatus() === 'granted' ? 'Using GPS ✓' : 'Use temporary GPS' }}
+            {{ store.gpsStatus() === 'granted' && store.customLocationLabel() === 'Live GPS location' ? 'Using Live GPS ✓' : 'Use live GPS' }}
           </button>
         </div>
 
+        <form class="filter-group location-search-form" (submit)="onSearchLocation($event)">
+          <label>
+            <small>OR ENTER ANY CITY / AREA / PINCODE</small>
+            <input
+              type="text"
+              aria-label="Enter city, area, or pincode"
+              placeholder="e.g., Koramangala Bengaluru or 452001"
+              [value]="locationQuery()"
+              (input)="locationQuery.set($any($event.target).value)"
+            />
+          </label>
+          <button type="submit" class="secondary-button" [disabled]="store.locationLookupBusy() || !locationQuery().trim()">
+            {{ store.locationLookupBusy() ? 'Locating…' : 'Set region' }}
+          </button>
+        </form>
+
         <div class="filter-group">
           <label>
-            <small>MAX WALKING RADIUS: {{ store.maxWalkM() }} m</small>
+            <small>POOL RADIUS: {{ store.maxWalkM() }} m</small>
             <input
               type="range"
               aria-label="Maximum walking radius in meters"
               min="100"
-              max="1000"
-              step="50"
+              max="5000"
+              step="100"
               [value]="store.maxWalkM()"
-              (input)="store.maxWalkM.set(+$any($event.target).value)"
+              (input)="store.setMaxWalkM(+$any($event.target).value)"
             />
           </label>
           <label class="toggle-check">
@@ -57,6 +74,8 @@ import { formatRupees } from '../models/cartsync.models';
         </div>
       </div>
 
+      <app-nearby-map />
+
       <div class="create-pool-actions">
         @for (point of store.pickupPoints(); track point.id) {
           <button
@@ -64,7 +83,7 @@ import { formatRupees } from '../models/cartsync.models';
             [disabled]="store.account.busy() || store.cartCount() === 0 || store.cartLocked()"
             (click)="hostPool(point.id)"
           >
-            Host a pool at {{ point.label }}
+            Host at {{ point.label }}
             @if (store.distanceToPickupPoint(point.id); as dist) {
               ({{ dist }} m)
             }
@@ -73,7 +92,12 @@ import { formatRupees } from '../models/cartsync.models';
         @if (store.cartCount() === 0) {
           <p>Add products to your cart first (<a routerLink="/discover">go to catalog</a>) before hosting or joining.</p>
         } @else if (store.cartLocked()) {
-          <p>You are already in an active pool. <a [routerLink]="['/groups', store.activePoolId()]">View your active pool →</a></p>
+          <p>
+            You are already in an active pool.
+            @if (store.activeOrder()?.id || store.account.activeGroupId(); as activeId) {
+              <a [routerLink]="['/groups', activeId]">View your active pool →</a>
+            }
+          </p>
         }
       </div>
 
@@ -83,7 +107,7 @@ import { formatRupees } from '../models/cartsync.models';
             <div class="list-map pool-lilac">
               <span class="map-grid"></span>
               <span class="map-pin">⌖</span>
-              <span class="map-you">YOU · {{ store.selectedLandmark().label }}</span>
+              <span class="map-you">YOU · {{ store.customLocationLabel() || store.selectedLandmark().city }}</span>
               <span class="map-label">{{ pool.place }}</span>
             </div>
             <div class="list-card-content">
@@ -128,7 +152,9 @@ import { formatRupees } from '../models/cartsync.models';
                   }
                 </button>
                 @if (pool.joined) {
-                  <a class="secondary-button" [routerLink]="['/groups', pool.id]">Manage order</a>
+                  <a class="secondary-button" [routerLink]="['/groups', pool.id]">
+                    Manage · PIN {{ store.pickupPinFor(pool.id, store.account.user()?.uid || '') }}
+                  </a>
                 }
               </div>
             </div>
@@ -137,7 +163,7 @@ import { formatRupees } from '../models/cartsync.models';
           <div class="empty-state">
             <span>⌖</span>
             <h3>No matching open pools</h3>
-            <p>Try increasing your walking radius or host a new pool at an approved pickup point above.</p>
+            <p>Try increasing your radius, switching city/region, or hosting a new pool at an approved pickup point above.</p>
           </div>
         }
       </div>
@@ -151,8 +177,10 @@ import { formatRupees } from '../models/cartsync.models';
 export class PoolsPageComponent {
   readonly store = inject(CartSyncStore);
   private readonly router = inject(Router);
+
   readonly landmarks = CAMPUS_LANDMARKS;
   readonly onlyWithinRadius = signal(false);
+  readonly locationQuery = signal('');
 
   readonly visiblePools = computed(() =>
     this.onlyWithinRadius()
@@ -162,6 +190,11 @@ export class PoolsPageComponent {
 
   formatMoney(paise: number): string {
     return formatRupees(paise);
+  }
+
+  async onSearchLocation(event: Event): Promise<void> {
+    event.preventDefault();
+    await this.store.searchIndiaLocation(this.locationQuery());
   }
 
   async hostPool(pickupPointId: string): Promise<void> {

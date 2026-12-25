@@ -152,7 +152,7 @@ describe('App', () => {
     const fixture = TestBed.createComponent(AssistantPageComponent);
     const comp = fixture.componentInstance;
     comp.prompt.set('2 milk, unicorn dust');
-    comp.proposeCart();
+    await comp.proposeCart();
     expect(comp.proposals().length).toBe(1);
     expect(comp.proposals()[0].itemId).toBe('milk');
     expect(comp.proposals()[0].qty).toBe(2);
@@ -186,5 +186,35 @@ describe('App', () => {
     dock.click();
     await fixture.whenStable();
     expect(router.url).toBe('/cart');
+  });
+
+  it('cycles theme mode manually between auto, dark, and light', async () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    mockAccount.user.set({ uid: 'test', displayName: 'Shopper' });
+    await fixture.whenStable();
+
+    expect(app.themeMode()).toBe('auto');
+    const toggleBtn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button[aria-label="Toggle color theme"]')!;
+    toggleBtn.click();
+    expect(app.themeMode()).toBe('dark');
+    expect(app.isDarkTheme()).toBe(true);
+    toggleBtn.click();
+    expect(app.themeMode()).toBe('light');
+    expect(app.isDarkTheme()).toBe(false);
+    toggleBtn.click();
+    expect(app.themeMode()).toBe('auto');
+  });
+
+  it('supports pan-India region switching, custom pin area label, and deterministic 4-digit pickup PINs', () => {
+    const store = TestBed.inject(CartSyncStore);
+    store.selectLandmark('bengaluru');
+    expect(store.selectedLandmark().city).toBe('Bengaluru');
+    expect(store.areaDisplayLabel()).toContain('Bengaluru');
+    store.setCustomCoords(19.076, 72.8777, 'Bandra West, Mumbai');
+    expect(store.areaDisplayLabel()).toBe('Bandra West, Mumbai');
+    const pin = store.pickupPinFor('pool-123', 'user-abc');
+    expect(pin).toMatch(/^\d{4}$/);
+    expect(store.pickupPinFor('pool-123', 'user-abc')).toBe(pin);
   });
 });

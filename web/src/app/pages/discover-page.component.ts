@@ -9,12 +9,12 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
   template: `
     <section class="welcome-row">
       <div>
-        <p class="eyebrow"><span>✳</span> YOUR CAMPUS, BETTER CONNECTED</p>
+        <p class="eyebrow"><span>✳</span> HYPERLOCAL GROUP SHOPPING ACROSS INDIA</p>
         <h1>
           Welcome, {{ store.account.user()?.displayName?.split(' ')?.[0] || 'friend' }}
           <span class="wave">✌</span>
         </h1>
-        <p class="subheading">What are we picking up together today?</p>
+        <p class="subheading">Combine everyday orders anywhere in India and pick up together.</p>
       </div>
       <div class="weather-pill">
         <span>☀</span>
@@ -27,9 +27,9 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
 
     <section class="hero-banner">
       <div class="hero-copy">
-        <div class="hero-kicker"><span class="sparkle">✳</span> THE CAMPUS PICKUP CLUB</div>
+        <div class="hero-kicker"><span class="sparkle">✳</span> THE NEIGHBOURHOOD PICKUP CLUB</div>
         <h2>Your list.<br />Their list. <em>One trip.</em></h2>
-        <p>Join a nearby order, split the delivery, and meet at a pickup spot that works for everyone.</p>
+        <p>Join a nearby order in your city, split the delivery, and meet at a public pickup spot.</p>
         <a class="hero-button" routerLink="/pools">Find your people <span>↗</span></a>
       </div>
       <div class="hero-art" aria-hidden="true"></div>
@@ -54,7 +54,7 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
         <span class="stat-icon lilac-icon">⌖</span>
         <span>
           <strong>{{ store.maxWalkM() }} m radius</strong>
-          <small>{{ store.selectedLandmark().label }}</small>
+          <small>{{ store.customLocationLabel() || store.selectedLandmark().label }}</small>
         </span>
       </div>
     </section>
@@ -169,7 +169,7 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
                   @if (store.quantity(product.id) === 0) {
                     <button
                       class="add-button"
-                      [disabled]="store.account.busy() || store.cartLocked() || store.cartFull() || product.available === false"
+                      [disabled]="store.cartLocked() || store.cartFull() || product.available === false"
                       (click)="store.addProduct(product.id)"
                       [attr.aria-label]="'Add ' + product.name"
                       [title]="store.cartFull() ? 'Max 6 different products per demo cart' : 'Add to cart'"
@@ -179,7 +179,7 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
                   } @else {
                     <div class="quantity-control">
                       <button
-                        [disabled]="store.account.busy() || store.cartLocked()"
+                        [disabled]="store.cartLocked()"
                         (click)="store.decrementProduct(product.id)"
                         [attr.aria-label]="'Remove one ' + product.name"
                       >
@@ -189,7 +189,7 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
                       <button
                         (click)="store.addProduct(product.id)"
                         [attr.aria-label]="'Add one ' + product.name"
-                        [disabled]="store.account.busy() || store.cartLocked() || product.available === false"
+                        [disabled]="store.cartLocked() || product.available === false"
                       >
                         +
                       </button>
@@ -232,7 +232,7 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
           </div>
           <div class="radius-line">
             <span class="location-pin">⌖</span>
-            <span>{{ store.selectedLandmark().label }}</span>
+            <span>{{ store.areaDisplayLabel() }}</span>
             <select
               class="radius-chip"
               aria-label="Select walking radius"
@@ -244,6 +244,8 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
               <option [value]="500">500 m</option>
               <option [value]="750">750 m</option>
               <option [value]="1000">1000 m</option>
+              <option [value]="2500">2500 m</option>
+              <option [value]="5000">5000 m</option>
             </select>
           </div>
 

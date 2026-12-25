@@ -284,6 +284,172 @@ a { color: inherit; }
 
 
 
+.theme-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: #f4f6f1;
+  color: var(--ink);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.app-shell.dark-theme .theme-toggle-btn {
+  background: #1b2226;
+  border-color: #2b3338;
+  color: #f1f5f2;
+}
+
+/* Nearby Map, Location Search, QR/PIN & Invoice UI */
+.location-search-form input[type="text"] {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: white;
+  font: inherit;
+  font-size: 13px;
+  min-width: 220px;
+}
+.nearby-map-card {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: white;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+.nearby-map-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.nearby-map-head strong { display: block; font-size: 14px; }
+.nearby-map-head small { color: var(--muted); font-size: 11px; }
+.nearby-map-frame { width: 100%; height: 240px; border: 0; display: block; }
+
+.pickup-qr-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px dashed var(--green);
+  border-radius: 12px;
+  background: #f4f8f1;
+}
+.qr-svg { color: var(--ink); flex-shrink: 0; background: white; padding: 4px; border-radius: 6px; }
+.pickup-pin-code { display: block; font-size: 24px; letter-spacing: 4px; color: var(--green); margin: 2px 0; }
+.pin-verify-controls { display: flex; align-items: center; gap: 8px; }
+.pin-verify-controls input { width: 72px; border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; font-size: 13px; text-align: center; letter-spacing: 2px; }
+.invoice-box { padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #fafbf8; }
+.invoice-summary { display: grid; gap: 10px; margin-top: 10px; }
+.upload-btn { cursor: pointer; }
+.ai-source-note { font-size: 11px; color: var(--green); margin: -6px 0 12px; font-weight: 600; }
+
+.app-shell.dark-theme .nearby-map-card,
+.app-shell.dark-theme .invoice-box {
+  background: #171d21;
+  border-color: #2b3338;
+}
+.app-shell.dark-theme .location-search-form input[type="text"],
+.app-shell.dark-theme .pin-verify-controls input {
+  background: #101417;
+  border-color: #2b3338;
+  color: #f1f5f2;
+}
+.app-shell.dark-theme .pickup-qr-card {
+  background: #15221b;
+}
+
+.mobile-area-bar {
+  display: none;
+}
+.map-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.map-radius-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.nearby-leaflet-canvas {
+  width: 100%;
+  height: 300px;
+  z-index: 1;
+}
+@media (max-width: 700px) {
+  .mobile-area-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: white;
+    text-decoration: none;
+    font-size: 12px;
+  }
+  .mobile-area-bar small {
+    color: var(--green);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .nearby-leaflet-canvas {
+    height: 230px;
+  }
+  .map-radius-presets {
+    padding: 10px 12px;
+  }
+}
+.app-shell.dark-theme .mobile-area-bar {
+  background: #171d21;
+  border-color: #2b3338;
+}
+
+@media (max-width: 700px) {
+  .topbar { padding: 0 14px; gap: 8px; }
+  .mobile-brand { font-size: 21px; }
+  .top-actions { gap: 8px; }
+  .theme-toggle-btn { padding: 5px 8px; font-size: 10px; }
+  .demo-tag { display: none; }
+  .content-wrap { padding: 18px 14px 165px; }
+  .location-search-form { width: 100%; }
+  .location-search-form label { width: 100%; }
+  .location-search-form input[type="text"] { min-width: 0; width: 100%; }
+  .hyperlocal-bar { padding: 14px; gap: 12px; }
+  .filter-group { width: 100%; gap: 8px; }
+  .filter-group select { width: 100%; }
+  .nearby-map-frame { height: 190px; }
+  .cart-panel, .cart-summary-panel, .wallet-card, .order-detail-card { padding: 16px; }
+  .cart-item-row { grid-template-columns: 44px minmax(0, 1fr); gap: 10px; }
+  .cart-item-row .quantity-control { grid-column: 2; justify-self: start; }
+  .cart-item-row .cart-item-total { grid-column: 2; justify-self: end; margin-top: -32px; }
+  .pickup-qr-card { flex-direction: column; align-items: flex-start; }
+  .pin-verify-controls { width: 100%; }
+  .pin-verify-controls input { flex: 1; }
+  .pool-card-actions { flex-wrap: wrap; }
+  .toast-message { right: 14px; left: 14px; bottom: 132px; text-align: center; }
+}
+
+@media (max-width: 420px) {
+  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .product-art { height: 125px; padding: 10px; }
+  .product-info { padding: 10px; }
+  .product-price { font-size: 15px; }
+  .theme-toggle-btn small { display: none; }
+}
+
 /* =================================
    CartSync - Premium Dark Theme
 ================================= */

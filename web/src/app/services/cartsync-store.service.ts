@@ -20,15 +20,20 @@ import {
 export interface LandmarkOption {
   id: string;
   label: string;
+  city: string;
   lat: number;
   lng: number;
 }
 
 export const CAMPUS_LANDMARKS: LandmarkOption[] = [
-  { id: 'library', label: 'Central Library area', lat: 22.5204, lng: 75.9207 },
-  { id: 'pod', label: 'POD / Academic Block', lat: 22.5221, lng: 75.9234 },
-  { id: 'hostels', label: 'Hostel Zone (HJB / APJ)', lat: 22.5256, lng: 75.9248 },
-  { id: 'main-gate', label: 'Main Gate', lat: 22.5179, lng: 75.9182 },
+  { id: 'indore', label: 'Indore · Central / Campus Area', city: 'Indore', lat: 22.5204, lng: 75.9207 },
+  { id: 'bengaluru', label: 'Bengaluru · Indiranagar / Koramangala', city: 'Bengaluru', lat: 12.9716, lng: 77.6412 },
+  { id: 'mumbai', label: 'Mumbai · Powai / Bandra', city: 'Mumbai', lat: 19.1197, lng: 72.9051 },
+  { id: 'delhi', label: 'Delhi NCR · Hauz Khas / Gurugram', city: 'Delhi NCR', lat: 28.5433, lng: 77.2066 },
+  { id: 'hyderabad', label: 'Hyderabad · Banjara Hills / Madhapur', city: 'Hyderabad', lat: 17.4156, lng: 78.4488 },
+  { id: 'pune', label: 'Pune · Kothrud / Viman Nagar', city: 'Pune', lat: 18.5204, lng: 73.8567 },
+  { id: 'chennai', label: 'Chennai · Adyar / T. Nagar', city: 'Chennai', lat: 13.0012, lng: 80.2565 },
+  { id: 'kaithal', label: 'Kaithal · Sector 19 / City Center', city: 'Kaithal', lat: 29.8015, lng: 76.3996 },
 ];
 
 const DEFAULT_POINT_COORDS: Record<string, { lat: number; lng: number }> = {
@@ -36,6 +41,14 @@ const DEFAULT_POINT_COORDS: Record<string, { lat: number; lng: number }> = {
   'main-gate': { lat: 22.5179, lng: 75.9182 },
   hostels: { lat: 22.5256, lng: 75.9248 },
   pod: { lat: 22.5221, lng: 75.9234 },
+  'indiranagar-metro': { lat: 12.9784, lng: 77.6408 },
+  'koramangala-bdao': { lat: 12.9352, lng: 77.6245 },
+  'powai-hiranandani': { lat: 19.1197, lng: 72.9051 },
+  'hauz-khas-metro': { lat: 28.5433, lng: 77.2066 },
+  'cyber-hub-dlf': { lat: 28.4950, lng: 77.0895 },
+  'banjara-gvk': { lat: 17.4156, lng: 78.4488 },
+  'kothrud-metro': { lat: 18.5089, lng: 73.8075 },
+  'adyar-signal': { lat: 13.0012, lng: 80.2565 },
 };
 
 @Injectable({ providedIn: 'root' })
@@ -46,13 +59,17 @@ export class CartSyncStore {
   readonly now = signal(Date.now());
   readonly toast = signal('');
   private toastTimer: number | null = null;
+  private readonly pendingDeltas = signal<Record<string, number>>({});
+  private cartQueue: Promise<void> = Promise.resolve();
 
   // Hyperlocal preferences (kept client-side; never leaked to public lobby docs)
   readonly selectedLandmark = signal<LandmarkOption>(CAMPUS_LANDMARKS[0]);
+  readonly customLocationLabel = signal<string | null>(null);
   readonly gpsCoords = signal<{ lat: number; lng: number } | null>(null);
   readonly gpsStatus = signal<'idle' | 'granted' | 'denied'>('idle');
-  readonly maxWalkM = signal(500);
+  readonly maxWalkM = signal(1000);
   readonly maxWaitMinutes = signal(30);
+  readonly locationLookupBusy = signal(false);
 
   // Notifications
   readonly notifications = signal<AppNotification[]>([
@@ -105,7 +122,17 @@ export class CartSyncStore {
     return map;
   });
 
-  readonly cart = computed<Record<string, number>>(() => this.account.savedCart() ?? {});
+  readonly cart = computed<Record<string, number>>(() => {
+    const base = this.account.savedCart() ?? {};
+    const pending = this.pendingDeltas();
+    const merged: Record<string, number> = { ...base };
+    for (const [id, delta] of Object.entries(pending)) {
+      const next = (merged[id] ?? 0) + delta;
+      if (next <= 0) delete merged[id];
+      else merged[id] = next;
+    }
+    return merged;
+  });
   readonly cartLinesCount = computed(() => Object.keys(this.cart()).length);
   readonly cartFull = computed(() => this.cartLinesCount() >= MAX_CART_LINES);
   readonly cartCount = computed(() =>
@@ -159,6 +186,9 @@ export class CartSyncStore {
   );
 
   readonly effectiveOrigin = computed(() => this.gpsCoords() ?? this.selectedLandmark());
+  readonly areaDisplayLabel = computed(
+    () => this.customLocationLabel() || this.selectedLandmark().label,
+  );
 
   distanceToPickupPoint(pickupPointId: string): number | null {
     const origin = this.effectiveOrigin();
@@ -266,19 +296,102 @@ export class CartSyncStore {
       this.showToast(msg);
       return;
     }
-    await this.perform('changeCart', { productId, delta: 1, requestId: crypto.randomUUID() }, 'Added to cart');
-  }
-
-  setMaxWalkM(meters: number): void {
-    this.maxWalkM.set(Math.min(1000, Math.max(100, meters)));
+    await this.enqueueCartDelta(productId, 1, 'Added to cart');
   }
 
   async decrementProduct(productId: string): Promise<void> {
     if (this.cartLocked()) {
-      this.account.error.set('Leave or complete your active pool before editing your cart.');
+      const msg = 'Leave or complete your active pool before editing your cart.';
+      this.account.error.set(msg);
+      this.showToast(msg);
       return;
     }
-    await this.perform('changeCart', { productId, delta: -1, requestId: crypto.randomUUID() }, 'Cart updated');
+    if (this.quantity(productId) <= 0) return;
+    await this.enqueueCartDelta(productId, -1, 'Cart updated');
+  }
+
+  private enqueueCartDelta(productId: string, delta: 1 | -1, message: string): Promise<void> {
+    // Update UI immediately (optimistic) and serialize Firestore writes in background.
+    this.pendingDeltas.update((curr) => ({ ...curr, [productId]: (curr[productId] ?? 0) + delta }));
+    this.account.error.set('');
+    this.showToast(message);
+
+    const task = this.cartQueue.then(async () => {
+      try {
+        await this.account.call('changeCart', { productId, delta, requestId: crypto.randomUUID() });
+      } catch (error) {
+        this.account.error.set(error instanceof Error ? error.message : 'Could not save. Please retry.');
+      } finally {
+        this.pendingDeltas.update((curr) => {
+          const next = { ...curr };
+          const remaining = (next[productId] ?? 0) - delta;
+          if (remaining === 0) delete next[productId];
+          else next[productId] = remaining;
+          return next;
+        });
+      }
+    });
+    this.cartQueue = task.catch(() => {});
+    return task;
+  }
+
+  setMaxWalkM(meters: number): void {
+    this.maxWalkM.set(Math.min(5000, Math.max(100, meters)));
+  }
+
+  setCustomCoords(lat: number, lng: number, label?: string): void {
+    this.gpsCoords.set({ lat, lng });
+    this.customLocationLabel.set(label ?? `Pinned (${lat.toFixed(3)}, ${lng.toFixed(3)})`);
+    this.gpsStatus.set('granted');
+  }
+
+  pickupPinFor(poolId: string, memberId: string): string {
+    const input = `${poolId}:${memberId}`;
+    let hash = 2166136261;
+    for (let i = 0; i < input.length; i++) {
+      hash ^= input.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return String(1000 + (Math.abs(hash) % 9000));
+  }
+
+  async searchIndiaLocation(queryText: string): Promise<boolean> {
+    const q = queryText.trim();
+    if (!q) return false;
+    this.locationLookupBusy.set(true);
+    try {
+      const url = `https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&limit=1&q=${encodeURIComponent(q)}`;
+      const res = await fetch(url, { headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error('Location search failed.');
+      const data = (await res.json()) as { lat: string; lon: string; display_name: string }[];
+      if (!data.length) {
+        this.showToast('No matching location found in India. Try a city or pincode.');
+        return false;
+      }
+      const hit = data[0];
+      const lat = Number(hit.lat);
+      const lng = Number(hit.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+      this.gpsCoords.set({ lat, lng });
+      this.customLocationLabel.set(hit.display_name.split(',').slice(0, 2).join(', '));
+      this.gpsStatus.set('granted');
+      this.showToast(`Location set to ${this.customLocationLabel()}`);
+      return true;
+    } catch {
+      this.showToast('Could not look up location right now. Pick a region preset or use GPS.');
+      return false;
+    } finally {
+      this.locationLookupBusy.set(false);
+    }
+  }
+
+  async callAiCallable<T>(name: string, payload: unknown): Promise<T | null> {
+    if (!firebaseEmulators.functions) return null;
+    try {
+      return (await this.account.call(name, payload)) as T;
+    } catch {
+      return null;
+    }
   }
 
   async createPool(pickupPointId: string): Promise<string | null> {
@@ -423,12 +536,13 @@ export class CartSyncStore {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         this.gpsCoords.set({ lat: pos.coords.latitude, lng: pos.coords.longitude });
+        this.customLocationLabel.set('Live GPS location');
         this.gpsStatus.set('granted');
-        this.showToast('Temporary location set for distance estimates');
+        this.showToast('Temporary live location set for distance estimates');
       },
       () => {
         this.gpsStatus.set('denied');
-        this.showToast('Location permission denied — using selected landmark.');
+        this.showToast('Location permission denied — using selected region.');
       },
       { timeout: 6000 },
     );
@@ -439,6 +553,7 @@ export class CartSyncStore {
     if (found) {
       this.selectedLandmark.set(found);
       this.gpsCoords.set(null);
+      this.customLocationLabel.set(null);
       this.gpsStatus.set('idle');
     }
   }

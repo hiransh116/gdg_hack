@@ -1,10 +1,13 @@
 import { initializeApp } from 'firebase-admin/app';
 import { FieldValue, getFirestore, Timestamp } from 'firebase-admin/firestore';
+import { defineSecret } from 'firebase-functions/params';
 import { CallableRequest, HttpsError, onCall } from 'firebase-functions/v2/https';
 
 initializeApp();
 const db = getFirestore();
+const geminiApiKey = defineSecret('GEMINI_API_KEY');
 const options = { region: 'asia-south1', maxInstances: 5 };
+const geminiOptions = { region: 'asia-south1', maxInstances: 5, secrets: [geminiApiKey] };
 
 function identity(request: CallableRequest): string {
   if (!request.auth || request.auth.token.email_verified !== true) {
@@ -176,4 +179,209 @@ export const createPool = onCall(options, async (request) => {
     tx.create(db.doc(`lobby/${poolId}`), { place: point.data()!.label, pickupPointId, merchantId: 'demo-store', members: 0, goal: 5, state: 'OPEN', expiresAt, subtotalPaise: 0, createdAt: FieldValue.serverTimestamp() });
   });
   return { poolId };
+});
+
+type GeminiPart = { text: string } | { inlineData: { mimeType: string; data: string } };
+
+async function callGeminiJson(parts: GeminiPart[], responseSchema: Record<string, unknown>): Promise<Record<string, unknown>> {
+  const key = geminiApiKey.value();
+  if (!key) throw new HttpsError('failed-precondition', 'GEMINI_API_KEY secret is not configured.');
+  const res = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(key)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts }],
+        generationConfig: { responseMimeType: 'application/json', responseSchema, temperature: 0.2 },
+      }),
+    },
+  );
+  if (!res.ok) {
+    throw new HttpsError('unavailable', `Gemini request failed (HTTP ${res.status}).`);
+  }
+  const json = (await res.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
+  const raw = json.candidates?.[0]?.content?.parts?.[0]?.text ?? '{}';
+  return JSON.parse(raw) as Record<string, unknown>;
+}
+
+export const suggestCart = onCall(geminiOptions, async (request) => {
+  identity(request);
+  const queryText = String(request.data?.query ?? '').trim().slice(0, 1000);
+  const budgetPaise = Number(request.data?.budgetPaise ?? 0) || null;
+  if (!queryText) throw new HttpsError('invalid-argument', 'Provide a shopping request.');
+
+  const snap = await db.collection('catalog').where('available', '==', true).limit(200).get();
+  const catalog = snap.docs.map((d) => ({
+    id: d.id,
+    name: String(d.data().name ?? ''),
+    pack: String(d.data().pack ?? ''),
+    category: String(d.data().category ?? ''),
+    pricePaise: Number(d.data().pricePaise ?? 0),
+  }));
+  const catalogMap = new Map(catalog.map((c) => [c.id, c]));
+
+  const parsed = await callGeminiJson(
+    [
+      {
+        text: `You are CartSync's grounded shopping assistant. Map the user's request (English/Hindi/Hinglish) ONLY to exact item IDs from the catalog below. Never invent item IDs or prices.\nCatalog:\n${JSON.stringify(catalog.map((c) => ({ id: c.id, name: c.name, pack: c.pack, priceRs: c.pricePaise / 100 })))}\nUser request: ${queryText}${budgetPaise ? `\nBudget limit: ₹${budgetPaise / 100}` : ''}`,
+      },
+    ],
+    {
+      type: 'OBJECT',
+      properties: {
+        answer: { type: 'STRING' },
+        lines: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: { itemId: { type: 'STRING' }, qty: { type: 'INTEGER' } },
+            required: ['itemId', 'qty'],
+          },
+        },
+        unmatched: { type: 'ARRAY', items: { type: 'STRING' } },
+      },
+      required: ['answer', 'lines', 'unmatched'],
+    },
+  );
+
+  const rawLines = Array.isArray(parsed.lines) ? (parsed.lines as { itemId?: string; qty?: number }[]) : [];
+  const validLines = rawLines
+    .filter((l) => typeof l.itemId === 'string' && catalogMap.has(l.itemId))
+    .slice(0, 6)
+    .map((l) => {
+      const item = catalogMap.get(l.itemId!)!;
+      return {
+        itemId: item.id,
+        name: item.name,
+        pack: item.pack,
+        pricePaise: item.pricePaise,
+        qty: Math.min(20, Math.max(1, Math.round(Number(l.qty) || 1))),
+      };
+    });
+
+  return {
+    source: 'gemini',
+    answer: String(parsed.answer ?? 'Here is your grounded cart proposal.'),
+    lines: validLines,
+    unmatched: Array.isArray(parsed.unmatched) ? parsed.unmatched.map(String).slice(0, 10) : [],
+  };
+});
+
+export const readCartImage = onCall(geminiOptions, async (request) => {
+  identity(request);
+  const imageBase64 = String(request.data?.imageBase64 ?? '');
+  const mimeType = String(request.data?.mimeType ?? '');
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
+    throw new HttpsError('invalid-argument', 'Upload a JPEG, PNG, or WebP image.');
+  }
+  if (!imageBase64 || imageBase64.length > 5_500_000) {
+    throw new HttpsError('invalid-argument', 'Image is missing or exceeds size limit.');
+  }
+
+  const snap = await db.collection('catalog').where('available', '==', true).limit(200).get();
+  const catalog = snap.docs.map((d) => ({
+    id: d.id,
+    name: String(d.data().name ?? ''),
+    pack: String(d.data().pack ?? ''),
+    pricePaise: Number(d.data().pricePaise ?? 0),
+  }));
+  const catalogMap = new Map(catalog.map((c) => [c.id, c]));
+
+  const parsed = await callGeminiJson(
+    [
+      {
+        text: `Extract grocery items and integer quantities from this shopping list or cart screenshot, and match each item ONLY to exact IDs from the catalog below. Put unreadable or missing items in unresolved.\nCatalog:\n${JSON.stringify(catalog.map((c) => ({ id: c.id, name: c.name, pack: c.pack })))}`,
+      },
+      { inlineData: { mimeType, data: imageBase64 } },
+    ],
+    {
+      type: 'OBJECT',
+      properties: {
+        lines: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: { itemId: { type: 'STRING' }, qty: { type: 'INTEGER' } },
+            required: ['itemId', 'qty'],
+          },
+        },
+        unresolved: { type: 'ARRAY', items: { type: 'STRING' } },
+      },
+      required: ['lines', 'unresolved'],
+    },
+  );
+
+  const rawLines = Array.isArray(parsed.lines) ? (parsed.lines as { itemId?: string; qty?: number }[]) : [];
+  const validLines = rawLines
+    .filter((l) => typeof l.itemId === 'string' && catalogMap.has(l.itemId))
+    .slice(0, 6)
+    .map((l) => {
+      const item = catalogMap.get(l.itemId!)!;
+      return {
+        itemId: item.id,
+        name: item.name,
+        pack: item.pack,
+        pricePaise: item.pricePaise,
+        qty: Math.min(20, Math.max(1, Math.round(Number(l.qty) || 1))),
+      };
+    });
+
+  return {
+    source: 'gemini',
+    lines: validLines,
+    unresolved: Array.isArray(parsed.unresolved) ? parsed.unresolved.map(String).slice(0, 15) : [],
+  };
+});
+
+export const extractInvoice = onCall(geminiOptions, async (request) => {
+  const uid = identity(request);
+  const groupId = identifier(request.data?.groupId);
+  const imageBase64 = String(request.data?.imageBase64 ?? '');
+  const mimeType = String(request.data?.mimeType ?? '');
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)) {
+    throw new HttpsError('invalid-argument', 'Upload a JPEG, PNG, or WebP receipt image.');
+  }
+  if (!imageBase64 || imageBase64.length > 5_500_000) {
+    throw new HttpsError('invalid-argument', 'Receipt image is missing or exceeds size limit.');
+  }
+  const groupSnap = await db.doc(`groups/${groupId}`).get();
+  const group = groupSnap.data();
+  if (!groupSnap.exists || (!group?.memberIds?.includes(uid) && group?.hostId !== uid)) {
+    throw new HttpsError('permission-denied', 'Only pool members can extract an invoice.');
+  }
+
+  const parsed = await callGeminiJson(
+    [
+      {
+        text: 'Extract line items, quantities, item prices in paise (1 INR = 100 paise), delivery/handling fees in paise, discounts in paise, and final total in paise from this redacted receipt image. Never guess unreadable numbers; add a warning if unclear.',
+      },
+      { inlineData: { mimeType, data: imageBase64 } },
+    ],
+    {
+      type: 'OBJECT',
+      properties: {
+        lineDrafts: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              name: { type: 'STRING' },
+              qty: { type: 'INTEGER' },
+              lineTotalPaise: { type: 'INTEGER' },
+            },
+            required: ['name', 'qty', 'lineTotalPaise'],
+          },
+        },
+        subtotalPaise: { type: 'INTEGER' },
+        feePaise: { type: 'INTEGER' },
+        discountPaise: { type: 'INTEGER' },
+        totalPaise: { type: 'INTEGER' },
+        warnings: { type: 'ARRAY', items: { type: 'STRING' } },
+      },
+      required: ['lineDrafts', 'subtotalPaise', 'feePaise', 'discountPaise', 'totalPaise', 'warnings'],
+    },
+  );
+
+  return { source: 'gemini', ...parsed };
 });

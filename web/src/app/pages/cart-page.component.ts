@@ -72,7 +72,7 @@ import {
                   </div>
                   <div class="quantity-control">
                     <button
-                      [disabled]="store.account.busy() || store.cartLocked()"
+                      [disabled]="store.cartLocked()"
                       (click)="store.decrementProduct(item.id)"
                       [attr.aria-label]="'Decrease ' + item.name"
                     >
@@ -82,7 +82,7 @@ import {
                     <button
                       (click)="store.addProduct(item.id)"
                       [attr.aria-label]="'Increase ' + item.name"
-                      [disabled]="store.account.busy() || store.cartLocked() || item.available === false"
+                      [disabled]="store.cartLocked() || item.available === false"
                     >
                       +
                     </button>
@@ -143,10 +143,10 @@ import {
                 <input
                   type="range"
                   min="100"
-                  max="1000"
-                  step="50"
+                  max="5000"
+                  step="100"
                   [value]="store.maxWalkM()"
-                  (input)="store.maxWalkM.set(+$any($event.target).value)"
+                  (input)="store.setMaxWalkM(+$any($event.target).value)"
                 />
               </label>
             </div>
