@@ -6,7 +6,6 @@ import {
   CatalogItem,
   DEMO_ESTIMATED_FEE_PAISE,
   DEMO_THRESHOLD_PAISE,
-  DemoLedgerEntry,
   GroupOrder,
   LobbyPool,
   MAX_CART_LINES,
@@ -76,27 +75,13 @@ export class CartSyncStore {
     {
       id: 'welcome',
       title: 'Demo mode active',
-      detail: 'Carts, pickup pools, and wallet credits are simulated for HackSync 2.0.',
+      detail: 'Reference catalog and shared pool planning. Live payments are not activated.',
       time: 'Just now',
       read: false,
     },
   ]);
   readonly unreadCount = computed(() => this.notifications().filter((n) => !n.read).length);
 
-  // Simulated demo wallet ledger (500.00 INR initial demo credit)
-  readonly ledger = signal<DemoLedgerEntry[]>([
-    {
-      id: 'init-demo',
-      type: 'TOPUP_DEMO',
-      amountPaise: 50000,
-      label: 'Initial HackSync demo credit',
-      createdAt: Date.now(),
-    },
-  ]);
-
-  readonly walletBalancePaise = computed(() =>
-    this.ledger().reduce((sum, entry) => sum + entry.amountPaise, 0),
-  );
 
   constructor() {
     const interval = window.setInterval(() => this.now.set(Date.now()), 15_000);
@@ -179,8 +164,9 @@ export class CartSyncStore {
       const fallback = DEFAULT_POINT_COORDS[pt.id];
       return {
         ...pt,
-        lat: pt.lat ?? fallback?.lat,
-        lng: pt.lng ?? fallback?.lng,
+        lat: (pt as any).areaLatE2 != null ? (pt as any).areaLatE2 / 100 : pt.lat ?? fallback?.lat,
+        lng: (pt as any).areaLngE2 != null ? (pt as any).areaLngE2 / 100 : pt.lng ?? fallback?.lng,
+        ...(this.account.privatePickupPoints?.().find(p=>p.id===pt.id)??{}),
       };
     }),
   );
@@ -190,7 +176,7 @@ export class CartSyncStore {
     () => this.customLocationLabel() || this.selectedLandmark().label,
   );
   readonly nearestPickupPoints = computed(() => {
-    return [...this.pickupPoints()].sort((a, b) => {
+    return [...this.pickupPoints()].filter((p:any)=>p.kind!=='shared-area'||p.ownerTag===this.account.pickupOwnerTag?.()).sort((a, b) => {
       const da = this.distanceToPickupPoint(a.id) ?? Number.MAX_SAFE_INTEGER;
       const db = this.distanceToPickupPoint(b.id) ?? Number.MAX_SAFE_INTEGER;
       return da - db;
@@ -442,7 +428,6 @@ export class CartSyncStore {
     if (firebaseEmulators.functions) {
       await this.perform('joinPool', { poolId }, 'Pickup pool created & joined');
     }
-    this.recordDemoHold(poolId, this.cartSubtotalPaise());
     this.pushNotification('Pool created', `Hosting at ${this.pickupLabel(pickupPointId)}.`);
     return poolId;
   }
@@ -458,7 +443,6 @@ export class CartSyncStore {
     }
     const ok = await this.perform('joinPool', { poolId }, 'Joined pickup pool');
     if (ok) {
-      this.recordDemoHold(poolId, this.cartSubtotalPaise());
       this.pushNotification('Joined pool', 'Your cart is now locked into the pickup pool.');
     }
     return ok;
@@ -467,8 +451,7 @@ export class CartSyncStore {
   async leavePool(poolId: string): Promise<boolean> {
     const ok = await this.perform('leavePool', { poolId }, 'Left pickup pool');
     if (ok) {
-      this.recordDemoRefund(poolId);
-      this.pushNotification('Left pool', 'Any simulated hold for this pool was released.');
+      this.pushNotification('Left pool', 'Your cart is unlocked. No payment was collected.');
     }
     return ok;
   }
@@ -481,9 +464,6 @@ export class CartSyncStore {
     };
     const ok = await this.perform('updateOrderStatus', { poolId, state }, labelMap[state] ?? 'Order updated');
     if (ok) {
-      if (state === 'COMPLETED') {
-        this.recordDemoSettlement(poolId);
-      }
       this.pushNotification(`Order ${state}`, labelMap[state] ?? `Pool moved to ${state}.`);
     }
     return ok;
@@ -491,68 +471,6 @@ export class CartSyncStore {
 
   async confirmPickup(poolId: string, memberId: string): Promise<boolean> {
     return this.perform('confirmPickup', { poolId, memberId }, 'Pickup confirmed');
-  }
-
-  topUpDemoWallet(amountPaise = 20000): void {
-    this.ledger.update((entries) => [
-      {
-        id: `topup-${crypto.randomUUID()}`,
-        type: 'TOPUP_DEMO',
-        amountPaise,
-        label: 'Added simulated demo credits',
-        createdAt: Date.now(),
-      },
-      ...entries,
-    ]);
-    this.showToast(`Added ${formatRupees(amountPaise)} demo credits`);
-  }
-
-  private recordDemoHold(poolId: string, amountPaise: number): void {
-    if (amountPaise <= 0) return;
-    if (this.ledger().some((e) => e.poolId === poolId && e.type === 'HOLD')) return;
-    this.ledger.update((entries) => [
-      {
-        id: `hold-${poolId}`,
-        type: 'HOLD',
-        amountPaise: -amountPaise,
-        label: 'Simulated pool hold',
-        poolId,
-        createdAt: Date.now(),
-      },
-      ...entries,
-    ]);
-  }
-
-  private recordDemoRefund(poolId: string): void {
-    const hold = this.ledger().find((e) => e.poolId === poolId && e.type === 'HOLD');
-    if (!hold) return;
-    if (this.ledger().some((e) => e.poolId === poolId && e.type === 'REFUND')) return;
-    this.ledger.update((entries) => [
-      {
-        id: `refund-${poolId}`,
-        type: 'REFUND',
-        amountPaise: Math.abs(hold.amountPaise),
-        label: 'Simulated hold released',
-        poolId,
-        createdAt: Date.now(),
-      },
-      ...entries,
-    ]);
-  }
-
-  private recordDemoSettlement(poolId: string): void {
-    if (this.ledger().some((e) => e.poolId === poolId && e.type === 'SETTLEMENT')) return;
-    this.ledger.update((entries) => [
-      {
-        id: `settle-${poolId}`,
-        type: 'SETTLEMENT',
-        amountPaise: 0,
-        label: 'Pool pickup settled (demo)',
-        poolId,
-        createdAt: Date.now(),
-      },
-      ...entries,
-    ]);
   }
 
   requestBrowserLocation(): void {

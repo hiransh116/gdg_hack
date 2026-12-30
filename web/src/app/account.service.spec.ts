@@ -8,6 +8,7 @@ const sdk = vi.hoisted(() => ({
   action:vi.fn(),
 }));
 vi.mock('firebase/app',()=>({initializeApp:()=>({})}));
+vi.mock('firebase/app-check',()=>({initializeAppCheck:()=>null,ReCaptchaEnterpriseProvider:class {},getToken:vi.fn()}));
 vi.mock('firebase/auth',()=>({
   getAuth:()=>sdk.auth,GoogleAuthProvider:class {},connectAuthEmulator:vi.fn(),
   onAuthStateChanged:(_auth:any,callback:any)=>{sdk.authChanged=callback;return ()=>{};},
@@ -23,6 +24,7 @@ vi.mock('firebase/firestore',()=>({
 }));
 vi.mock('firebase/functions',()=>({getFunctions:()=>({}),connectFunctionsEmulator:vi.fn(),httpsCallable:vi.fn()}));
 import { AccountService } from './account.service';
+const approved=(uid:string)=>({uid,emailVerified:true,getIdTokenResult:async()=>({claims:{cartsyncTeam:true,cartsyncPickupTag:`owner-${uid}`}})});
 
 describe('Account session boundaries',()=>{
   beforeEach(()=>{
@@ -32,27 +34,27 @@ describe('Account session boundaries',()=>{
   });
   it('finishes popup login even when Angular has not received the auth-state notification yet',async()=>{
     const service=TestBed.inject(AccountService);
-    const user={uid:'member-a',displayName:'Member A'};sdk.auth.currentUser=user;
+    const user={...approved('member-a'),displayName:'Member A'};sdk.auth.currentUser=user;
     expect(service.user()).toBeNull();
     await service.login();
     expect(sdk.action).toHaveBeenCalledTimes(1);
     expect(await service.call('ensureProfile',{})).toEqual({uid:'member-a'});
     expect(service.error()).toBe('');expect(service.busy()).toBe(false);
   });
-  it('ignores previous-account cart updates and errors after sign-out and account switching',()=>{
+  it('ignores previous-account cart updates and errors after sign-out and account switching',async()=>{
     const service=TestBed.inject(AccountService);
-    const first={uid:'member-a'};sdk.auth.currentUser=first;sdk.authChanged(first);
+    const first=approved('member-a');sdk.auth.currentUser=first;await sdk.authChanged(first);
     const old=sdk.listeners[0];old.next({data:()=>({items:{milk:2},activeGroupId:'pool-a'})});
     expect(service.savedCart()).toEqual({milk:2});
-    sdk.auth.currentUser=null;sdk.authChanged(null);
+    sdk.auth.currentUser=null;await sdk.authChanged(null);
     expect(old.stop).toHaveBeenCalled();expect(service.savedCart()).toEqual({});expect(service.activeGroupId()).toBeNull();
-    const next={uid:'member-b'};sdk.auth.currentUser=next;sdk.authChanged(next);
-    sdk.listeners[5].next({data:()=>({items:{bread:1}})});
+    const next=approved('member-b');sdk.auth.currentUser=next;await sdk.authChanged(next);
+    sdk.listeners[6].next({data:()=>({items:{bread:1}})});
     old.next({data:()=>({items:{milk:99},activeGroupId:'pool-a'})});old.error(new Error('Old session error'));
     expect(service.savedCart()).toEqual({bread:1});expect(service.activeGroupId()).toBeNull();expect(service.error()).toBe('');
   });
   it('keeps unavailable catalog metadata for existing carts and rejects calls after Firebase signs out',async()=>{
-    const service=TestBed.inject(AccountService);const user={uid:'member-a'};sdk.auth.currentUser=user;sdk.authChanged(user);
+    const service=TestBed.inject(AccountService);const user=approved('member-a');sdk.auth.currentUser=user;await sdk.authChanged(user);
     sdk.listeners[1].next({docs:[{id:'milk',data:()=>({name:'Milk',available:false})}]});
     expect(service.catalog()[0].available).toBe(false);
     sdk.auth.currentUser=null;

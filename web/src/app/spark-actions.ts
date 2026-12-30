@@ -1,7 +1,7 @@
 import type { User } from 'firebase/auth';
 import {
   arrayRemove, arrayUnion, deleteField, doc, getDoc, increment, runTransaction,
-  serverTimestamp, setDoc, Timestamp,
+  serverTimestamp, setDoc, Timestamp, writeBatch,
 } from 'firebase/firestore';
 import type { Firestore, Transaction } from 'firebase/firestore';
 
@@ -80,7 +80,12 @@ export async function executeSparkAction(db: Firestore, user: User, name: string
     const pointRef = doc(db, 'pickupPoints', pickupPointId);
     const existing = await getDoc(pointRef);
     if (!existing.exists()) {
-      await setDoc(pointRef, { label, lat, lng, active: true, createdBy: uid, createdAt: serverTimestamp() });
+      const claims = (await user.getIdTokenResult()).claims;
+      if (typeof claims['cartsyncPickupTag'] !== 'string') throw new Error('Refresh your approved team session.');
+      const batch = writeBatch(db);
+      batch.set(doc(db,'privatePickupPoints',pickupPointId),{label,lat,lng,createdBy:uid,createdAt:serverTimestamp()});
+      batch.set(pointRef,{label:'Shared pickup area',kind:'shared-area',areaLatE2:Math.round(lat*100),areaLngE2:Math.round(lng*100),ownerTag:claims['cartsyncPickupTag'],active:true,createdAt:serverTimestamp()});
+      await batch.commit();
     }
     return { pickupPointId };
   }

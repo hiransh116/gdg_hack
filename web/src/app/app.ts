@@ -107,7 +107,8 @@ export class App implements OnInit, OnDestroy {
     if (url.startsWith('/pools')) return 'Nearby pools';
     if (url.startsWith('/groups/')) return 'Pool details';
     if (url.startsWith('/orders')) return 'My orders';
-    if (url.startsWith('/wallet')) return 'Wallet & savings';
+    if (url.startsWith('/wallet')) return 'Payments';
+    if (url.startsWith('/privacy')) return 'Privacy & account';
     if (url.startsWith('/assistant')) return 'AI assistant';
     return 'Discover';
   });

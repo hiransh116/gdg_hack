@@ -1,5 +1,5 @@
 <div class="app-shell" [class.dark-theme]="isDarkTheme()">
-  @if (!account.user()) {
+  @if (!account.user() || !account.authorizedTeam()) {
     <div class="auth-overlay">
       <button
         type="button"
@@ -28,6 +28,10 @@
           }}
         </button>
         <small>Your account, cart, and group orders stay in sync across your devices.</small>
+        @if (account.user()) {
+          <button class="secondary-button" (click)="account.refreshAccess()" [disabled]="account.loading()">Refresh team access</button>
+          <button class="secondary-button" (click)="account.logout()">Sign out</button>
+        }
         @if (account.error()) {
           <p class="account-error" role="alert">{{ account.error() }}</p>
         }
@@ -79,7 +83,7 @@
         }
       </a>
       <a class="nav-item" routerLink="/wallet" routerLinkActive="active" ariaCurrentWhenActive="page">
-        <span class="nav-icon">◈</span><span>Wallet &amp; savings</span>
+        <span class="nav-icon">◈</span><span>Payments</span>
       </a>
       <a class="nav-item" routerLink="/assistant" routerLinkActive="active" ariaCurrentWhenActive="page">
         <span class="nav-icon">✳</span><span>AI Assistant</span>
@@ -97,7 +101,7 @@
       <div class="avatar avatar-user">{{ account.user()?.displayName?.charAt(0) || 'A' }}</div>
       <div>
         <strong>{{ account.user()?.displayName || 'Member' }}</strong>
-        <small>Demo balance {{ formatMoney(store.walletBalancePaise()) }}</small>
+        <small><a routerLink="/privacy">Privacy &amp; account</a></small>
       </div>
       <button class="more-button" aria-label="Sign out" title="Sign out" (click)="account.logout()">↪</button>
     </div>
@@ -171,7 +175,7 @@
       <router-outlet />
       <footer class="footer">
         <span>© 2026 CartSync · Hyperlocal group runs across India.</span>
-        <span><i></i> Demo mode <b>·</b> simulated wallet &amp; reference catalog only</span>
+        <span><a routerLink="/privacy">Privacy</a> <b>·</b> Reference catalog · payments not activated</span>
       </footer>
     </div>
   </main>

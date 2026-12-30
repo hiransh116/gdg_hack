@@ -1,0 +1,8 @@
+{
+  "name": "cartsync-payments",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=24"},
+  "scripts": {"start": "node --env-file=.env server.mjs", "test": "node --test *.test.mjs", "worker": "node --env-file=.env worker.mjs"},
+  "dependencies": {"firebase-admin": "^14.7.0", "razorpay": "^2.9.6"}
+}

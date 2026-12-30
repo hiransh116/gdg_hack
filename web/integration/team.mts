@@ -4,8 +4,9 @@ import { readFile } from 'node:fs/promises';
 import { initializeTestEnvironment, assertFails } from '@firebase/rules-unit-testing';
 import { initializeApp, deleteApp } from 'firebase/app';
 import { getAuth, connectAuthEmulator, GoogleAuthProvider, signInWithCredential, signOut } from 'firebase/auth';
-import { collection, connectFirestoreEmulator, doc, getDocFromServer, getFirestore, onSnapshot, query, where, serverTimestamp, setDoc } from 'firebase/firestore';
+import { collection, connectFirestoreEmulator, doc, getDocFromServer, getFirestore, onSnapshot, query, where, serverTimestamp, setDoc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { executeSparkAction } from '../src/app/spark-actions.ts';
+import {createRequire} from 'node:module';
 
 async function eventually(check:()=>boolean, label:string) {
   const until=Date.now()+15000;
@@ -40,6 +41,12 @@ test('four Google-emulator accounts retain private carts and receive shared pool
   try {
     for(const [index,member] of users.entries()) {
       const result=await signInWithCredential(member.auth,member.credential);
+      process.env.FIREBASE_AUTH_EMULATOR_HOST='127.0.0.1:9099';
+      const req=createRequire(new URL('../../functions/package.json',import.meta.url));
+      const adminApp=req('firebase-admin/app');
+      const admin=adminApp.getApps().length?adminApp.getApps()[0]:adminApp.initializeApp({projectId});
+      await req('firebase-admin/auth').getAuth(admin).setCustomUserClaims(result.user.uid,{cartsyncTeam:true,cartsyncPickupTag:`owner-${result.user.uid}`});
+      await result.user.getIdToken(true);
       member.uid=result.user.uid; assert.equal(result.user.emailVerified,true);
       await member.call('ensureProfile',{});
       for(const product of products) await member.call('changeCart',{productId:product.id,delta:1,requestId:crypto.randomUUID()});
@@ -59,7 +66,8 @@ test('four Google-emulator accounts retain private carts and receive shared pool
     await host.call('createPickupPoint',pin);
     await host.call('createPickupPoint',pin);
     const point=(await getDocFromServer(doc(guests[0].db,'pickupPoints',pointId))).data()!;
-    assert.equal(point['createdBy'],host.uid);assert.equal(point['lat'],pin.lat);
+    assert.equal(point['label'],'Shared pickup area');assert.ok(!('createdBy' in point));assert.ok(!('lat' in point));
+    await assertFails(getDocFromServer(doc(guests[0].db,'privatePickupPoints',pointId)));
     await assert.rejects(host.call('createPickupPoint',{...pin,pickupPointId:`invalid-${run}`,lat:91}),/coordinates/i);
     await assertFails(setDoc(doc(guests[0].db,'pickupPoints',pointId),{...point,label:'Overwrite another pickup'}));
     await assertFails(setDoc(doc(guests[0].db,'pickupPoints',`invalid-${run}`),{
@@ -68,6 +76,7 @@ test('four Google-emulator accounts retain private carts and receive shared pool
     await assertFails(getDocFromServer(doc(guests[0].db,'carts',host.uid)));
     await host.call('createPool',{pickupPointId:pointId,requestId:poolId});
     await Promise.all(guests.map(member=>member.call('joinPool',{poolId})));
+    assert.equal((await getDocFromServer(doc(guests[0].db,'privatePickupPoints',pointId))).data()!['lat'],pin.lat);
     await eventually(()=>users.every(u=>updates.get(u.uid)?.find(g=>g.id===poolId)?.memberIds.length===4),'four real-time member views');
     const group=(await getDocFromServer(doc(host.db,'groups',poolId))).data()!;
     assert.equal(group['subtotalPaise'],4*products.reduce((n,p)=>n+p.pricePaise,0)+3*products[0].pricePaise);
@@ -77,6 +86,7 @@ test('four Google-emulator accounts retain private carts and receive shared pool
     }
     await assert.rejects(guests[0].call('updateOrderStatus',{poolId,state:'ORDERED'}),/host/i);
     await guests[1].call('leavePool',{poolId});
+    await assertFails(getDocFromServer(doc(guests[1].db,'privatePickupPoints',pointId)));
     await eventually(()=>updates.get(host.uid)?.find(g=>g.id===poolId)?.memberIds.length===3,'leave broadcast');
     assert.ok(!(await getDocFromServer(doc(guests[1].db,'carts',guests[1].uid))).data()!['activeGroupId']);
     await guests[1].call('joinPool',{poolId});
@@ -86,6 +96,9 @@ test('four Google-emulator accounts retain private carts and receive shared pool
     for(const member of users) await host.call('confirmPickup',{poolId,memberId:member.uid});
     await host.call('updateOrderStatus',{poolId,state:'COMPLETED'});
     await eventually(()=>users.every(u=>updates.get(u.uid)?.find(g=>g.id===poolId)?.state==='COMPLETED'),'completion broadcast');
+    await assertFails(getDocFromServer(doc(guests[0].db,'privatePickupPoints',pointId)));
+    await updateDoc(doc(guests[0].db,'groups',poolId),{[`memberCarts.${guests[0].uid}`]:{items:{},subtotalPaise:0},updatedAt:serverTimestamp()});
+    await assertFails(updateDoc(doc(guests[0].db,'groups',poolId),{[`memberCarts.${host.uid}`]:{items:{},subtotalPaise:0},updatedAt:serverTimestamp()}));
     for(const member of users) {
       const cart=(await getDocFromServer(doc(member.db,'carts',member.uid))).data()!;
       assert.deepEqual(cart['items'],{});assert.ok(!cart['activeGroupId']);
@@ -97,4 +110,15 @@ test('four Google-emulator accounts retain private carts and receive shared pool
     await Promise.all(users.map(u=>deleteApp(u.app)));
     await env.cleanup();
   }
+});
+
+test('verified outsiders cannot read team data or write financial records',async()=>{
+ const env=await initializeTestEnvironment({projectId:'demo-cartsync',firestore:{host:'127.0.0.1',port:8080,rules:await readFile(new URL('../../firestore.rules',import.meta.url),'utf8')}});
+ try{
+  const outsider=env.authenticatedContext('outsider',{email_verified:true}).firestore();
+  const {doc,getDoc,setDoc}=await import('../../node_modules/firebase/firestore/dist/index.mjs');
+  for(const path of ['catalog/milk','lobby/test','pickupPoints/library','users/outsider','carts/outsider'])await assertFails(getDoc(doc(outsider,path)));
+  const member=env.authenticatedContext('member',{email_verified:true,cartsyncTeam:true}).firestore();
+  for(const path of ['paymentIntents/fake','paymentPools/fake','paymentSecrets/fake','paymentJobs/fake','paymentHosts/member'])await assertFails(setDoc(doc(member,path),{uid:'member',state:'captured',amountPaise:1}));
+ }finally{await env.cleanup();}
 });

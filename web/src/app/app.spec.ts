@@ -11,6 +11,7 @@ import { AssistantPageComponent } from './pages/assistant-page.component';
 function createMockAccount() {
   return {
     user: signal(null as any),
+    authorizedTeam:signal(true),
     loading: signal(false),
     busy: signal(false),
     error: signal(''),

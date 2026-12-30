@@ -18,6 +18,7 @@ test('Callable functions persist carts, deduplicate retries, enforce capacity an
   async function createIdentity() {
     const email = `test-${crypto.randomUUID()}@example.com`;
     const record = await getAuth(admin).createUser({ email, password: 'Integration-Only-1234', emailVerified: true });
+    await getAuth(admin).setCustomUserClaims(record.uid,{cartsyncTeam:true,cartsyncPickupTag:`owner-${record.uid}`});
     identities.push(record.uid);
     const response = await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=local', {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: 'Integration-Only-1234', returnSecureToken: true }),
@@ -86,8 +87,8 @@ test('Firestore protects carts, profiles, private locations and group membership
       await setDoc(doc(db, 'groups/test-private'), { memberIds: ['test-alice'] });
       await setDoc(doc(db, 'privateOrigins/test-alice'), { lat: 22, lng: 75 });
     });
-    const alice = environment.authenticatedContext('test-alice', { email_verified: true }).firestore();
-    const bob = environment.authenticatedContext('test-bob', { email_verified: true }).firestore();
+    const alice = environment.authenticatedContext('test-alice', { email_verified: true, cartsyncTeam:true }).firestore();
+    const bob = environment.authenticatedContext('test-bob', { email_verified: true, cartsyncTeam:true }).firestore();
     const guest = environment.unauthenticatedContext().firestore();
     const unverified = environment.authenticatedContext('test-alice', { email_verified: false }).firestore();
     await assertSucceeds(getDoc(doc(alice, 'carts/test-alice')));

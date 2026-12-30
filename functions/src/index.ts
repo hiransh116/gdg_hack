@@ -10,7 +10,7 @@ const options = { region: 'asia-south1', maxInstances: 5 };
 const geminiOptions = { region: 'asia-south1', maxInstances: 5, secrets: [geminiApiKey] };
 
 function identity(request: CallableRequest): string {
-  if (!request.auth || request.auth.token.email_verified !== true) {
+  if (!request.auth || request.auth.token.email_verified !== true || request.auth.token.cartsyncTeam !== true) {
     throw new HttpsError('unauthenticated', 'Sign in with a verified Google account.');
   }
   return request.auth.uid;
@@ -74,6 +74,7 @@ export const joinPool = onCall(options, async (request) => {
     const groupRef = db.doc(`groups/${poolId}`);
     const lobbyRef = db.doc(`lobby/${poolId}`);
     const cartRef = db.doc(`carts/${uid}`);
+    if ((await tx.get(db.doc(`paymentPools/${poolId}`))).exists) throw new HttpsError('failed-precondition', 'Use the payment API for a paid pool.');
     const [group, cart] = await Promise.all([tx.get(groupRef), tx.get(cartRef)]);
     if (!group.exists) throw new HttpsError('not-found', 'Pool no longer exists.');
     const data = group.data()!;
@@ -109,6 +110,7 @@ export const leavePool = onCall(options, async (request) => {
   const poolId = identifier(request.data?.poolId);
   return db.runTransaction(async (tx) => {
     const groupRef = db.doc(`groups/${poolId}`);
+    if ((await tx.get(db.doc(`paymentPools/${poolId}`))).exists) throw new HttpsError('failed-precondition', 'Use the payment API for a paid pool.');
     const group = await tx.get(groupRef);
     if (!group.exists || !group.data()!.memberIds.includes(uid)) return { left: true };
     const data = group.data()!;
@@ -131,6 +133,7 @@ export const updateOrderStatus = onCall(options, async (request) => {
   const transitions: Record<string, string> = { OPEN: 'ORDERED', ORDERED: 'READY', READY: 'COMPLETED' };
   return db.runTransaction(async (tx) => {
     const ref = db.doc(`groups/${poolId}`);
+    if (state === 'ORDERED' && (await tx.get(db.doc(`paymentPools/${poolId}`))).exists) throw new HttpsError('failed-precondition', 'Independent payment approval is required.');
     const snapshot = await tx.get(ref);
     if (!snapshot.exists) throw new HttpsError('not-found', 'Order missing.');
     const group = snapshot.data()!;
@@ -174,8 +177,14 @@ export const createPickupPoint = onCall(options, async (request) => {
   }
   const ref = db.doc(`pickupPoints/${pickupPointId}`);
   const existing = await ref.get();
+  const ownerTag = request.auth!.token.cartsyncPickupTag;
+  if (typeof ownerTag !== 'string') throw new HttpsError('permission-denied', 'Refresh approved team access.');
+  if (existing.exists && existing.data()?.ownerTag !== ownerTag) throw new HttpsError('permission-denied', 'Pickup point belongs to another member.');
   if (!existing.exists) {
-    await ref.create({ label, lat, lng, active: true, createdBy: uid, createdAt: FieldValue.serverTimestamp() });
+    const batch = db.batch();
+    batch.create(db.doc(`privatePickupPoints/${pickupPointId}`), {label,lat,lng,createdBy:uid,createdAt:FieldValue.serverTimestamp()});
+    batch.create(ref,{label:'Shared pickup area',kind:'shared-area',areaLatE2:Math.round(lat*100),areaLngE2:Math.round(lng*100),active:true,ownerTag,createdAt:FieldValue.serverTimestamp()});
+    await batch.commit();
   }
   return { pickupPointId };
 });
@@ -192,6 +201,7 @@ export const createPool = onCall(options, async (request) => {
       return;
     }
     if (!point.exists || point.data()!.active !== true) throw new HttpsError('invalid-argument', 'Choose an approved pickup point.');
+    if (point.data()!.kind === 'shared-area' && point.data()!.ownerTag !== request.auth!.token.cartsyncPickupTag) throw new HttpsError('permission-denied', 'Only the pickup creator can host here.');
     const expiresAt = Timestamp.fromMillis(Date.now() + 30 * 60_000);
     tx.create(groupRef, { hostId: uid, memberIds: [], memberCarts: {}, subtotalPaise: 0, merchantId: 'demo-store', pickupPointId, state: 'OPEN', capacity: 5, expiresAt, createdAt: FieldValue.serverTimestamp() });
     tx.create(db.doc(`lobby/${poolId}`), { place: point.data()!.label, pickupPointId, merchantId: 'demo-store', members: 0, goal: 5, state: 'OPEN', expiresAt, subtotalPaise: 0, createdAt: FieldValue.serverTimestamp() });

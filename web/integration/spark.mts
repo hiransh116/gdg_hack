@@ -17,7 +17,7 @@ test('Spark actions enforce ownership, price integrity, concurrent capacity and 
     const uid = `spark-${crypto.randomUUID()}`;
     const app = initializeApp({ projectId }, uid);
     const db = getFirestore(app);
-    connectFirestoreEmulator(db, '127.0.0.1', 8080, { mockUserToken: { sub: uid, email_verified: true } });
+    connectFirestoreEmulator(db, '127.0.0.1', 8080, { mockUserToken: { sub: uid, email_verified: true, cartsyncTeam:true, cartsyncPickupTag:`owner-${uid}` } });
     const user = { uid, displayName: `Test member ${index}` } as User;
     return { uid, app, db, user, call: (name: string, data: unknown) => executeSparkAction(db, user, name, data) };
   });
