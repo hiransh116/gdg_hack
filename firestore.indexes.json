@@ -1,1 +1,1 @@
-{ "indexes": [], "fieldOverrides": [] }
+{ "indexes": [], "fieldOverrides": [{"collectionGroup":"upiReceipts","fieldPath":"imageData","indexes":[]}] }

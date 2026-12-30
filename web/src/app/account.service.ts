@@ -1,12 +1,11 @@
 import { Injectable, NgZone, inject, signal } from '@angular/core';
 import { initializeApp } from 'firebase/app';
-import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken } from 'firebase/app-check';
 import {
   GoogleAuthProvider, User, connectAuthEmulator, getAuth, onAuthStateChanged,
-  signInWithPopup, signOut, deleteUser, reauthenticateWithPopup,
+  signInWithPopup, signOut, reauthenticateWithPopup,
 } from 'firebase/auth';
-import { collection, connectFirestoreEmulator, doc, getFirestore, onSnapshot, query, where, getDocs, getDoc, writeBatch, serverTimestamp, deleteDoc, updateDoc } from 'firebase/firestore';
-import { firebaseConfig, firebaseEmulators, appCheckSiteKey } from './firebase.config';
+import { collection, connectFirestoreEmulator, doc, getFirestore, onSnapshot, query, where } from 'firebase/firestore';
+import { firebaseConfig, firebaseEmulators } from './firebase.config';
 import { executeSparkAction } from './spark-actions';
 
 @Injectable({ providedIn: 'root' })
@@ -14,8 +13,6 @@ export class AccountService {
   private readonly zone = inject(NgZone);
   readonly configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
   private readonly app = this.configured ? initializeApp(firebaseConfig) : null;
-  private readonly appCheck = this.app && appCheckSiteKey && !firebaseEmulators.auth
-    ? initializeAppCheck(this.app,{provider:new ReCaptchaEnterpriseProvider(appCheckSiteKey),isTokenAutoRefreshEnabled:true}):null;
   private readonly auth = this.app ? getAuth(this.app) : null;
   private readonly db = this.app ? getFirestore(this.app) : null;
   private functionsConnected=false;
@@ -85,9 +82,12 @@ export class AccountService {
 
   async refreshAccess(): Promise<void> { await this.acceptSession(this.auth?.currentUser??null); }
 
-  async paymentHeaders():Promise<Record<string,string>> {
+  teamDatabase(){if(!this.db||!this.authorizedTeam())throw new Error('Sign in with an approved account.');return this.db;}
+
+  async reauthenticateUpi():Promise<void>{
     const user=this.auth?.currentUser;if(!user||!this.authorizedTeam())throw new Error('Sign in first.');
-    return {'Content-Type':'application/json',Authorization:`Bearer ${await user.getIdToken()}`,...(this.appCheck?{'X-Firebase-AppCheck':(await getToken(this.appCheck)).token}:{})};
+    // Start the popup within the click gesture, before any lazy module/network wait.
+    await reauthenticateWithPopup(user,new GoogleAuthProvider());await user.getIdToken(true);
   }
 
   private syncPrivatePickup(uid:string,version:number):void {
@@ -157,32 +157,15 @@ export class AccountService {
 
   async exportMyData(): Promise<void> {
     const user=this.auth?.currentUser;if(!user||!this.authorizedTeam())throw new Error('Sign in first.');
-    const db=this.db!;
-    const [profile,cart,pins]=await Promise.all([getDoc(doc(db,'users',user.uid)),getDoc(doc(db,'carts',user.uid)),getDocs(query(collection(db,'privatePickupPoints'),where('createdBy','==',user.uid)))]);
-    const data={exportedAt:new Date().toISOString(),identity:{uid:user.uid,email:user.email,displayName:user.displayName},profile:profile.data(),cart:cart.data(),pickupPoints:pins.docs.map(d=>({id:d.id,...d.data()})),orders:this.orders().map(g=>({id:g.id,state:g.state,myItems:g.memberCarts?.[user.uid],subtotalPaise:g.subtotalPaise})),payments:this.payments()};
-    const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
-    const a=document.createElement('a');a.href=url;a.download='cartsync-my-data.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+    await(await import('./account-data-actions')).exportAccount(this.db!,user,this.orders(),this.payments());
   }
 
   async deleteMyAccount(): Promise<void> {
     const user=this.auth?.currentUser;if(!user||!this.authorizedTeam()||this.busy())return;
     this.busy.set(true);this.error.set('');
     try{
-      await reauthenticateWithPopup(user,new GoogleAuthProvider());
-      const db=this.db!;
-      const [cart,groups,pins,receipts,payments]=await Promise.all([
-        getDoc(doc(db,'carts',user.uid)),getDocs(query(collection(db,'groups'),where('memberIds','array-contains',user.uid))),
-        getDocs(query(collection(db,'privatePickupPoints'),where('createdBy','==',user.uid))),getDocs(collection(db,'users',user.uid,'requests')),
-        getDocs(query(collection(db,'paymentIntents'),where('uid','==',user.uid))),
-      ]);
-      if(cart.data()?.['activeGroupId']||groups.docs.some(g=>!['COMPLETED','CANCELLED'].includes(g.data()['state'])))throw new Error('Leave or complete active pools before deleting your account.');
-      if(payments.docs.some(p=>!['refunded','failed','settled','cancelled'].includes(p.data()['state'])))throw new Error('Resolve pending payments or refunds with support before deletion.');
-      // Shared order totals and pseudonymous membership remain for other members; erase only this member’s shopping detail.
-      for(const group of groups.docs)await updateDoc(group.ref,{[`memberCarts.${user.uid}`]:{items:{},subtotalPaise:0},updatedAt:serverTimestamp()});
-      if(cart.exists())await deleteDoc(cart.ref);
-      const refs=[...receipts.docs.map(d=>d.ref),...pins.docs.flatMap(d=>[d.ref,doc(db,'pickupPoints',d.id)]),doc(db,'users',user.uid)];
-      for(let i=0;i<refs.length;i+=200){const batch=writeBatch(db);refs.slice(i,i+200).forEach(ref=>batch.delete(ref));await batch.commit();}
-      await deleteUser(user);
+      await this.reauthenticateUpi();
+      await(await import('./account-data-actions')).deleteAccount(this.db!,user);
     }catch(e){this.error.set(e instanceof Error?e.message:'Deletion failed; retry or contact the project owner.');}
     finally{this.busy.set(false);}
   }

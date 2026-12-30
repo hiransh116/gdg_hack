@@ -243,6 +243,131 @@ service cloud.firestore {
     match /ledger/{id} { allow read: if signedIn() && resource.data.uid == request.auth.uid; }
     match /paymentIntents/{id} { allow read: if signedIn() && resource.data.uid == request.auth.uid; }
     match /paymentPools/{id} { allow read: if signedIn() && request.auth.uid in get(/databases/$(database)/documents/groups/$(id)).data.memberIds; }
+    function validUpi(value) { return value is string && value.matches('^[a-z0-9._-]{2,100}@[a-z0-9.-]{2,64}$'); }
+    function validPayee(value) { return value is string && value.size() >= 2 && value.size() <= 80 && !value.matches('.*[\\r\\n\\t].*'); }
+    function directBill(id) { return get(/databases/$(database)/documents/upiBills/$(id)).data; }
+    match /upiProfiles/{uid} {
+      allow read: if own(uid);
+      allow create, update: if own(uid) && request.auth.token.auth_time > (request.time.toMillis() / 1000) - 600
+        && request.resource.data.keys().hasOnly(['upiId','payeeName','updatedAt'])
+        && validUpi(request.resource.data.upiId) && validPayee(request.resource.data.payeeName)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if own(uid) && !existsAfter(/databases/$(database)/documents/carts/$(uid));
+    }
+    match /upiBills/{id} {
+      allow list: if signedIn() && request.auth.uid in resource.data.memberIds;
+      allow get: if signedIn() && (resource == null
+        ? get(/databases/$(database)/documents/groups/$(id)).data.hostId == request.auth.uid
+        : request.auth.uid in resource.data.memberIds);
+      function weight(g,i) { return i < g.memberIds.size() ? g.memberCarts[g.memberIds[i]].subtotalPaise : 0; }
+      function amount(g,n,i) { return i < g.memberIds.size() ? n.memberAmounts[g.memberIds[i]] : 0; }
+      function initialEntry(g,n,i) {
+        let uid = i < g.memberIds.size() ? g.memberIds[i] : g.hostId;
+        let due = i < g.memberIds.size() && uid != g.hostId ? int(n.totalPaise * weight(g,i) / g.subtotalPaise) : 0;
+        let entry = due > 0 ? getAfter(/databases/$(database)/documents/upiEntries/$(id)/members/$(uid)).data : {};
+        return i >= g.memberIds.size() || uid == g.hostId
+          || (n.memberAmounts[uid] is int && n.memberAmounts[uid] == due && (due == 0 || (entry.amountPaise == due && entry.status == 'PENDING')));
+      }
+      function publish() {
+        let n = request.resource.data;
+        let g = get(/databases/$(database)/documents/groups/$(id)).data;
+        let p = get(/databases/$(database)/documents/upiProfiles/$(request.auth.uid)).data;
+        return n.keys().hasOnly(['poolId','hostId','memberIds','upiId','payeeName','totalPaise','memberAmounts','method','verification','createdAt'])
+          && g.hostId == request.auth.uid && g.state in ['ORDERED','READY','COMPLETED']
+          && !exists(/databases/$(database)/documents/paymentPools/$(id))
+          && n.poolId == id && n.hostId == g.hostId && n.memberIds == g.memberIds && g.memberIds.size() <= 5
+          && n.upiId == p.upiId && n.payeeName == p.payeeName && validUpi(n.upiId) && validPayee(n.payeeName)
+          && n.totalPaise is int && n.totalPaise >= 100 && n.totalPaise <= 10000000
+          && g.subtotalPaise is int && g.subtotalPaise > 0 && g.subtotalPaise <= 100000000
+          && g.subtotalPaise == weight(g,0)+weight(g,1)+weight(g,2)+weight(g,3)+weight(g,4)
+          && n.memberAmounts is map && n.memberAmounts.keys().hasOnly(g.memberIds) && n.memberAmounts.keys().hasAll(g.memberIds)
+          && n.memberAmounts[g.hostId] is int && n.memberAmounts[g.hostId] >= 0
+          && n.totalPaise == amount(g,n,0)+amount(g,n,1)+amount(g,n,2)+amount(g,n,3)+amount(g,n,4)
+          && initialEntry(g,n,0) && initialEntry(g,n,1) && initialEntry(g,n,2) && initialEntry(g,n,3) && initialEntry(g,n,4)
+          && getAfter(/databases/$(database)/documents/upiReceipts/$(id)).data.hostId == g.hostId
+          && n.method == 'proportional-cart-v1' && n.verification == 'MANUAL' && n.createdAt == request.time;
+      }
+      allow create: if signedIn() && publish();
+    }
+    match /upiReceipts/{id} {
+      allow get: if signedIn() && request.auth.uid in directBill(id).memberIds;
+      allow create: if signedIn() && request.resource.data.keys().hasOnly(['poolId','hostId','imageData','createdAt'])
+        && request.resource.data.poolId == id && request.resource.data.hostId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/upiBills/$(id)).data.hostId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/upiBills/$(id)).data.createdAt == request.time
+        && request.resource.data.createdAt == request.time && request.resource.data.imageData is string
+        && request.resource.data.imageData.size() <= 240000
+        && request.resource.data.imageData.matches('^data:image/jpeg;base64,[A-Za-z0-9+/=]+$');
+    }
+    match /upiEntries/{billId}/members/{uid} {
+      function party() { return signedIn() && (request.auth.uid == uid || request.auth.uid == directBill(billId).hostId); }
+      allow read: if party();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['billId','payerId','hostId','amountPaise','status','paymentReference','refundReference','refundUpiId','refundPayeeName','refundSent','refundReason','reviewNote','revision','lastEventId','verification','createdAt','updatedAt'])
+        && getAfter(/databases/$(database)/documents/upiBills/$(billId)).data.hostId == request.auth.uid
+        && getAfter(/databases/$(database)/documents/upiBills/$(billId)).data.createdAt == request.time
+        && request.resource.data.billId == billId && request.resource.data.payerId == uid && uid != request.auth.uid
+        && request.resource.data.hostId == request.auth.uid
+        && uid in getAfter(/databases/$(database)/documents/upiBills/$(billId)).data.memberIds
+        && request.resource.data.amountPaise == getAfter(/databases/$(database)/documents/upiBills/$(billId)).data.memberAmounts[uid]
+        && request.resource.data.amountPaise is int && request.resource.data.amountPaise > 0 && request.resource.data.status == 'PENDING'
+        && request.resource.data.paymentReference == '' && request.resource.data.refundReference == ''
+        && request.resource.data.refundUpiId == '' && request.resource.data.refundPayeeName == '' && request.resource.data.refundReason == ''
+        && request.resource.data.refundSent == false && request.resource.data.reviewNote == ''
+        && request.resource.data.revision == 0 && request.resource.data.lastEventId == '' && request.resource.data.verification == 'MANUAL'
+        && request.resource.data.createdAt == request.time && request.resource.data.updatedAt == request.time;
+      function only(fields) { return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields.concat(['revision','lastEventId','updatedAt','reviewNote'])); }
+      function locked(reference,kind) {
+        let lock = getAfter(/databases/$(database)/documents/upiReferences/$(reference)).data;
+        return reference.matches('^[0-9]{12}$') && lock.billId == billId && lock.payerId == uid && lock.kind == kind && lock.createdAt == request.time;
+      }
+      function transition() {
+        let n = request.resource.data;
+        let o = resource.data;
+        let e = getAfter(/databases/$(database)/documents/upiEntries/$(billId)/members/$(uid)/events/$(n.lastEventId)).data;
+        let payer = request.auth.uid == uid;
+        let host = request.auth.uid == o.hostId;
+        return n.revision == o.revision + 1 && n.updatedAt == request.time && n.reviewNote is string && n.reviewNote.size() <= 240
+          && e.actorId == request.auth.uid && e.from == o.status && e.to == n.status && e.note == n.reviewNote && e.revision == n.revision && e.at == request.time
+          && (
+          (e.action == 'SUBMIT_PAYMENT' && payer && o.status in ['PENDING','REJECTED'] && n.status == 'AWAITING_VERIFICATION'
+            && only(['status','paymentReference']) && e.reference == n.paymentReference && locked(n.paymentReference,'payment'))
+          || (e.action == 'APPROVE_PAYMENT' && host && o.status in ['AWAITING_VERIFICATION','REJECTED'] && n.status == 'PAID' && only(['status']) && e.reference == '')
+          || (e.action == 'REJECT_PAYMENT' && host && o.status == 'AWAITING_VERIFICATION' && n.status == 'REJECTED' && n.reviewNote.size() > 0 && only(['status']) && e.reference == '')
+          || (e.action == 'REQUEST_REFUND' && (host || payer) && o.status == 'PAID' && n.status == 'REFUND_PENDING' && n.refundReason == n.reviewNote && n.refundReason.size() > 0
+            && only(['status','refundReason','refundUpiId','refundPayeeName']) && e.reference == ''
+            && (payer ? validUpi(n.refundUpiId) && validPayee(n.refundPayeeName) : n.refundUpiId == '' && n.refundPayeeName == ''))
+          || (e.action == 'SET_REFUND_DESTINATION' && payer && o.status == 'REFUND_PENDING' && n.status == o.status && o.refundUpiId == '' && o.refundSent == false
+            && validUpi(n.refundUpiId) && validPayee(n.refundPayeeName) && only(['refundUpiId','refundPayeeName']) && e.reference == '')
+          || (e.action == 'CANCEL_REFUND' && host && o.status == 'REFUND_PENDING' && o.refundSent == false && n.status == 'PAID' && n.reviewNote.size() > 0
+            && n.refundUpiId == '' && n.refundPayeeName == '' && n.refundReason == '' && only(['status','refundUpiId','refundPayeeName','refundReason']) && e.reference == '')
+          || (e.action == 'SEND_REFUND' && host && o.status == 'REFUND_PENDING' && n.status == o.status && o.refundSent == false && n.refundSent == true
+            && validUpi(o.refundUpiId) && only(['refundReference','refundSent']) && e.reference == n.refundReference && locked(n.refundReference,'refund'))
+          || (e.action == 'CONFIRM_REFUND' && payer && o.status == 'REFUND_PENDING' && o.refundSent == true && n.status == 'REFUNDED' && only(['status']) && e.reference == '')
+          );
+      }
+      allow update: if party() && transition();
+      match /events/{eventId} {
+        allow read: if party();
+        allow create: if party() && request.resource.data.keys().hasOnly(['actorId','from','to','action','reference','note','revision','at'])
+          && getAfter(/databases/$(database)/documents/upiEntries/$(billId)/members/$(uid)).data.lastEventId == eventId
+          && getAfter(/databases/$(database)/documents/upiEntries/$(billId)/members/$(uid)).data.revision == get(/databases/$(database)/documents/upiEntries/$(billId)/members/$(uid)).data.revision + 1
+          && request.resource.data.actorId == request.auth.uid && request.resource.data.at == request.time;
+      }
+    }
+    match /upiReferences/{reference} {
+      allow create: if signedIn() && reference.matches('^[0-9]{12}$')
+        && request.resource.data.keys().hasOnly(['billId','payerId','hostId','kind','createdBy','createdAt'])
+        && request.resource.data.createdBy == request.auth.uid && request.resource.data.createdAt == request.time
+        && referenceClaim(reference,request.resource.data);
+      function referenceClaim(reference,n) {
+        let before = get(/databases/$(database)/documents/upiEntries/$(n.billId)/members/$(n.payerId)).data;
+        let after = getAfter(/databases/$(database)/documents/upiEntries/$(n.billId)/members/$(n.payerId)).data;
+        return n.hostId == before.hostId && after.revision == before.revision + 1 && after.updatedAt == request.time
+          && ((n.kind == 'payment' && request.auth.uid == n.payerId && after.paymentReference == reference && after.status == 'AWAITING_VERIFICATION')
+            || (n.kind == 'refund' && request.auth.uid == n.hostId && after.refundReference == reference && after.refundSent == true));
+      }
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

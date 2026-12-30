@@ -6,6 +6,7 @@ const sdk = vi.hoisted(() => ({
   authChanged:null as any,
   listeners:[] as {ref:any,next:any,error:any,stop:ReturnType<typeof vi.fn>}[],
   action:vi.fn(),
+  reauth:vi.fn(async(..._args:any[])=>{}),
 }));
 vi.mock('firebase/app',()=>({initializeApp:()=>({})}));
 vi.mock('firebase/app-check',()=>({initializeAppCheck:()=>null,ReCaptchaEnterpriseProvider:class {},getToken:vi.fn()}));
@@ -13,6 +14,7 @@ vi.mock('firebase/auth',()=>({
   getAuth:()=>sdk.auth,GoogleAuthProvider:class {},connectAuthEmulator:vi.fn(),
   onAuthStateChanged:(_auth:any,callback:any)=>{sdk.authChanged=callback;return ()=>{};},
   signInWithPopup:async()=>({user:sdk.auth.currentUser}),signOut:async()=>{sdk.auth.currentUser=null;sdk.authChanged(null);},
+  reauthenticateWithPopup:(...args:any[])=>sdk.reauth(...args),
 }));
 vi.mock('firebase/firestore',()=>({
   getFirestore:()=>({}),connectFirestoreEmulator:vi.fn(),
@@ -24,11 +26,12 @@ vi.mock('firebase/firestore',()=>({
 }));
 vi.mock('firebase/functions',()=>({getFunctions:()=>({}),connectFunctionsEmulator:vi.fn(),httpsCallable:vi.fn()}));
 import { AccountService } from './account.service';
-const approved=(uid:string)=>({uid,emailVerified:true,getIdTokenResult:async()=>({claims:{cartsyncTeam:true,cartsyncPickupTag:`owner-${uid}`}})});
+const approved=(uid:string)=>({uid,emailVerified:true,getIdToken:async()=>'test-token',getIdTokenResult:async()=>({claims:{cartsyncTeam:true,cartsyncPickupTag:`owner-${uid}`}})});
 
 describe('Account session boundaries',()=>{
   beforeEach(()=>{
     sdk.auth.currentUser=null;sdk.authChanged=null;sdk.listeners=[];
+    sdk.reauth.mockClear();
     sdk.action.mockReset().mockImplementation((_db:any,update:any)=>update({get:async()=>({exists:()=>true}),set:vi.fn()}));
     TestBed.configureTestingModule({providers:[AccountService]});
   });
@@ -40,6 +43,10 @@ describe('Account session boundaries',()=>{
     expect(sdk.action).toHaveBeenCalledTimes(1);
     expect(await service.call('ensureProfile',{})).toEqual({uid:'member-a'});
     expect(service.error()).toBe('');expect(service.busy()).toBe(false);
+  });
+  it('opens UPI profile verification within the click gesture before awaiting lazy code',async()=>{
+    const service=TestBed.inject(AccountService),user=approved('member-a');sdk.auth.currentUser=user;await sdk.authChanged(user);
+    const promise=service.reauthenticateUpi();expect(sdk.reauth).toHaveBeenCalledTimes(1);await promise;
   });
   it('ignores previous-account cart updates and errors after sign-out and account switching',async()=>{
     const service=TestBed.inject(AccountService);

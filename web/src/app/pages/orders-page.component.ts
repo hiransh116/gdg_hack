@@ -65,6 +65,9 @@ interface ExtractedInvoiceDraft {
                 <span [class.active]="stepIndex(order.state) >= 2">3. Ready</span>
                 <span [class.active]="stepIndex(order.state) >= 3">4. Completed</span>
               </div>
+              @if(order.state !== 'OPEN' && order.state !== 'CANCELLED') {
+                <p><a class="secondary-button" routerLink="/wallet">Receipt & direct UPI reimbursements →</a></p>
+              }
 
               @if (order.state === 'READY' && order.memberIds.includes(uid())) {
                 <div class="pickup-qr-card">

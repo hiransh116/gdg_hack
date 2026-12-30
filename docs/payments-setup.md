@@ -1,5 +1,7 @@
 # Razorpay payments: activation and release checklist
 
+**Historical / inactive:** The restricted pilot now uses [direct personal UPI reimbursement](direct-upi-pilot.md). This Razorpay integration is not used/deployed. Do not enable it as a shortcut: current Route eligibility includes turnover and underlying-payee requirements, not merely KYC. See [current eligibility](https://razorpay.com/docs/payments/route/faqs). The notes below are retained for implementation history only.
+
 **Current deployment:** Firebase Hosting/Auth/Firestore remain on Spark with billing disabled. Live payment collection is OFF (`paymentsApiUrl=''`, backend defaults to `PAYMENTS_MODE=disabled`). The old simulated wallet/top-ups have been removed. Joining a pool does not collect money. No provider account, live keys, bank accounts or payment backend have been activated by this change.
 
 `payments/` contains the trusted API, durable Firestore jobs, Razorpay adapter and reconciliation worker. `web/` contains hosted UPI Checkout and personal transaction history. This is implementation for provider testing, not a certification that the business is approved or a substitute for a production security/financial review. Automated tests use an injected provider double only inside test files. Production has no fake-success adapter.

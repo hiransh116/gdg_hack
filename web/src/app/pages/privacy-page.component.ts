@@ -11,11 +11,12 @@ import { AccountService } from '../account.service';
  <p>GPS stays in memory unless you publish a pickup point. Location searches send your search text to OpenStreetMap Nominatim; map tiles and product images contact their external providers.</p>
  <h2>Storage & access</h2><p>Google Firebase Authentication stores your sign-in identity. Firestore stores carts, pools, profiles and pickup points in the project's existing US multi-region database. Project administrators can access cloud data; it is not end-to-end encrypted.</p>
  <p>Google sign-in sessions persist on this browser. Sign out on shared computers. Removed team permissions can take up to an hour to reach an existing session.</p>
- <p>No card numbers, UPI PINs or bank credentials are collected by this app. Live payments remain disabled.</p>
+ <p>Direct UPI transfers involve real money between members. Host and refund UPI IDs, receipt images, shares, bank reference numbers and manual confirmations are stored privately in Firestore. Profiles are owner-only; receipt/payee details are shared with the relevant pool, and individual references/history with the payer and host only. QR codes are generated locally.</p>
+ <p>No card numbers, UPI PINs, OTPs or bank credentials are collected. Payment and refund confirmations are manual attestations, never independent bank verification. Opening a UPI link does not confirm or execute a transfer inside CartSync.</p>
  <button class="secondary-button" (click)="exportData()" [disabled]="account.busy()">Download my data</button></article>
  <article class="cart-panel"><h2>Delete my account</h2>
  <p>First leave or complete active pools and resolve outstanding payments. Deletion removes your Google login from CartSync, profile, cart, cart request receipts and custom pickup points. Your Google account itself is unaffected.</p>
- <p>Your shopping items are erased from completed pools. Shared totals and pseudonymous membership remain for other members. Payment audit records, if any, are retained for required reconciliation and legal obligations. Cloud backups may persist under provider retention policies.</p>
+ <p>Your shopping items are erased from completed pools, and your private UPI profile is removed. Shared totals and pseudonymous membership remain for other members. Shared receipts, frozen payment addresses, references and payment/refund audit history are retained for reconciliation; they are not deleted with your account. Resolve outstanding reimbursements first. Cloud backups may persist under provider retention policies.</p>
  <p>Google will ask you to sign in again. Type DELETE to confirm this irreversible action.</p>
  <label>Confirmation <input aria-label="Type DELETE to confirm account deletion" [(ngModel)]="confirmation" autocomplete="off" /></label>
  <button class="secondary-button" [disabled]="confirmation!=='DELETE'||account.busy()" (click)="account.deleteMyAccount()">Delete my CartSync account</button>

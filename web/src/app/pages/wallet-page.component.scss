@@ -1,0 +1,404 @@
+:host {
+  display: block;
+}
+.upi-page {
+  max-width: 1150px;
+  margin: auto;
+}
+.upi-notice {
+  background: rgba(33, 167, 97, 0.09);
+  border: 1px solid rgba(33, 167, 97, 0.27);
+  border-radius: 16px;
+  padding: 20px 24px;
+  line-height: 1.65;
+  margin: 24px 0;
+}
+.upi-notice strong {
+  display: block;
+}
+.setup-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin: 24px 0 40px;
+}
+.upi-panel,
+.upi-bill {
+  border: 1px solid rgba(128, 143, 133, 0.25);
+  border-radius: 20px;
+  padding: 24px;
+  background: var(--card-bg, rgba(128, 143, 133, 0.035));
+}
+.upi-panel summary {
+  cursor: pointer;
+  font-size: 1.05rem;
+  font-weight: 700;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.upi-panel p,
+.upi-dialog p {
+  line-height: 1.65;
+}
+.upi-panel label,
+.upi-dialog label {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+input,
+select,
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid rgba(128, 143, 133, 0.4);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+select option {
+  color: #15251b;
+  background: #fff;
+}
+input:focus,
+textarea:focus,
+select:focus {
+  outline: 2px solid #20a366;
+  outline-offset: 2px;
+}
+.fine-print {
+  font-size: 0.8rem !important;
+  line-height: 1.65;
+  opacity: 0.78;
+  overflow-wrap: anywhere;
+}
+.upi-feedback {
+  padding: 14px 18px;
+  border: 1px solid #9aab83;
+  border-radius: 12px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.error {
+  border-color: #c36d5c;
+}
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+.section-heading h2 {
+  margin: 6px 0;
+}
+.manual-tag {
+  display: inline-block;
+  font-size: 0.67rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  font-weight: 700;
+  border: 1px solid rgba(128, 143, 133, 0.4);
+  border-radius: 20px;
+  padding: 6px 10px;
+}
+.upi-bill {
+  margin-bottom: 24px;
+  overflow: hidden;
+}
+.upi-bill header {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: start;
+}
+.upi-bill h2 {
+  font-size: 1.2rem;
+  margin: 12px 0 6px;
+}
+.bill-id {
+  font-size: 0.72rem;
+  opacity: 0.65;
+  overflow-wrap: anywhere;
+}
+.bill-total {
+  display: grid;
+  text-align: right;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.bill-total small {
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  opacity: 0.7;
+}
+.bill-total strong {
+  font-size: 1.8rem;
+  letter-spacing: -0.05em;
+}
+.host-share {
+  padding: 14px 0;
+  font-size: 0.85rem;
+}
+.payment-row {
+  padding: 24px 0 6px;
+  border-top: 1px solid rgba(128, 143, 133, 0.22);
+  margin-top: 18px;
+}
+.payment-row-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+}
+.payment-row-title h3 {
+  font-size: 0.95rem;
+  margin: 0;
+}
+.payment-row-title > strong {
+  font-size: 1.25rem;
+  white-space: nowrap;
+}
+.payment-row-title p {
+  font-size: 0.78rem;
+  opacity: 0.75;
+  line-height: 1.6;
+}
+.payment-status {
+  font-size: 0.65rem;
+  display: inline-block;
+  border-radius: 20px;
+  padding: 5px 9px;
+  margin-left: 8px;
+  background: rgba(125, 139, 130, 0.13);
+  border: 1px solid rgba(125, 139, 130, 0.2);
+}
+.status-paid,
+.status-refunded {
+  background: rgba(32, 163, 102, 0.15);
+  color: #15965a;
+  border-color: rgba(32, 163, 102, 0.3);
+}
+.status-rejected {
+  background: rgba(220, 95, 75, 0.12);
+  color: #c15b46;
+}
+.status-awaiting_verification,
+.status-refund_pending {
+  background: rgba(190, 149, 55, 0.12);
+  color: #af872d;
+}
+.reference,
+.review-note {
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+.payment-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 16px 0;
+}
+.payment-actions button,
+.payment-actions a {
+  font-size: 0.8rem;
+}
+.text-button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 8px 0;
+  text-underline-offset: 4px;
+}
+.refund-box {
+  border-left: 3px solid #b08e3b;
+  padding: 10px 16px;
+  background: rgba(180, 145, 64, 0.06);
+  font-size: 0.8rem;
+  line-height: 1.7;
+  margin: 16px 0;
+}
+.refund-box p {
+  margin: 6px 0;
+}
+.receipt-preview {
+  max-height: 280px;
+  max-width: 100%;
+  display: block;
+  border-radius: 10px;
+  border: 1px solid #adb7ae;
+}
+.allocation {
+  padding: 16px;
+  border-radius: 12px;
+  background: rgba(128, 143, 133, 0.08);
+  font-size: 0.85rem;
+}
+.allocation > div {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 10px;
+}
+.empty-state {
+  text-align: center;
+  padding: 48px 24px;
+}
+.upi-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 19, 13, 0.75);
+  backdrop-filter: blur(5px);
+  z-index: 1300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  box-sizing: border-box;
+}
+.upi-dialog {
+  position: relative;
+  background: #fff;
+  color: #16271d;
+  border-radius: 24px;
+  box-shadow: 0 20px 90px #0005;
+  padding: 32px;
+  max-width: 540px;
+  width: 100%;
+  max-height: 88dvh;
+  overflow: auto;
+  box-sizing: border-box;
+}
+.upi-dialog h2 {
+  margin: 12px 0;
+  font-size: 1.65rem;
+  letter-spacing: -0.035em;
+}
+.upi-dialog > .upi-qr {
+  display: block;
+  max-width: 100%;
+  width: 280px;
+  margin: 16px auto;
+  border-radius: 12px;
+}
+.upi-dialog > .hero-button {
+  display: inline-block;
+}
+.upi-dialog .secondary-button {
+  color: #163322;
+  border-color: #c8d2cb;
+}
+.dialog-close {
+  position: absolute;
+  right: 16px;
+  top: 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 1.8rem;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+.check-label {
+  display: flex !important;
+  align-items: start;
+  line-height: 1.65;
+  font-size: 0.8rem !important;
+}
+.check-label input {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  margin-top: 4px;
+  accent-color: #15965a;
+}
+.full-receipt {
+  width: 100%;
+  height: auto;
+}
+.receipt-dialog {
+  max-width: 800px;
+}
+.selectable {
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.audit-list {
+  padding-left: 20px;
+}
+.audit-list li {
+  padding: 14px 0;
+  border-bottom: 1px solid #dce3dd;
+  font-size: 0.85rem;
+  line-height: 1.7;
+}
+.audit-list span,
+.audit-list small {
+  display: block;
+}
+.audit-list small {
+  opacity: 0.7;
+}
+.audit-list p {
+  margin: 6px 0;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+@media (max-width: 700px) {
+  .setup-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  .upi-bill,
+  .upi-panel {
+    padding: 18px;
+  }
+  .upi-bill header {
+    flex-direction: column;
+  }
+  .bill-total {
+    text-align: left;
+  }
+  .bill-total strong {
+    font-size: 1.55rem;
+  }
+  .payment-row-title {
+    gap: 12px;
+  }
+  .payment-row-title h3 {
+    display: grid;
+    gap: 8px;
+  }
+  .payment-status {
+    margin-left: 0;
+    width: fit-content;
+  }
+  .upi-dialog {
+    padding: 28px 20px;
+  }
+  .upi-overlay {
+    padding: 10px;
+  }
+  .payment-actions .hero-button,
+  .payment-actions .secondary-button {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+  }
+  .section-heading {
+    align-items: start;
+  }
+}

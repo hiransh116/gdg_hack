@@ -1,0 +1,539 @@
+<section class="subpage upi-page">
+  <div class="subpage-intro">
+    <p class="eyebrow">PRIVATE PILOT · DIRECT UPI</p>
+    <h1>Settle up, simply.</h1>
+    <p>
+      Real money goes directly between members and the host. CartSync records manual confirmations;
+      it does not hold funds or verify bank transactions.
+    </p>
+  </div>
+  <div class="upi-notice">
+    <strong>Pay after the purchase.</strong> Review the receipt, recipient and exact amount before
+    paying. Never share a UPI PIN, OTP or banking password here. No independent bank verification is
+    available.
+  </div>
+  @if (message()) {
+    <p class="upi-feedback" role="status">{{ message() }}</p>
+  }
+  @if (upi.error()) {
+    <p class="upi-feedback error" role="alert">{{ upi.error() }}</p>
+  }
+  <div class="setup-grid">
+    <details class="upi-panel">
+      <summary>Your private UPI details <span>↗</span></summary>
+      <p>
+        Only you can read this profile. Publishing a receipt shares its payee UPI ID and name with
+        that pool. Updating the profile applies to future receipts only.
+      </p>
+      <form (ngSubmit)="saveProfile()">
+        <label
+          >UPI ID<input
+            name="upiId"
+            [(ngModel)]="upiId"
+            autocomplete="off"
+            placeholder="yourname@bank"
+            maxlength="165"
+            required
+        /></label>
+        <label
+          >Payee name<input
+            name="payeeName"
+            [(ngModel)]="payeeName"
+            autocomplete="name"
+            maxlength="80"
+            required
+        /></label>
+        <p class="fine-print">
+          Format checks do not verify account ownership. Always check the beneficiary name shown by
+          your UPI app. Google reauthentication is required to save.
+        </p>
+        <button class="hero-button compact-btn" type="submit" [disabled]="busy()">
+          Verify Google sign-in & save
+        </button>
+      </form>
+    </details>
+    <details class="upi-panel">
+      <summary>Publish a purchase receipt <span>+</span></summary>
+      <p>
+        Host an order, mark it placed in <a routerLink="/orders">My orders</a>, then publish its
+        actual receipt here. This is your attestation of a real purchase, not independent receipt
+        verification.
+      </p>
+      @if (available().length) {
+        <form (ngSubmit)="publish()">
+          <label
+            >Ordered pool<select name="pool" [(ngModel)]="poolId" required>
+              <option value="">Choose your pool</option>
+              @for (g of available(); track g.id) {
+                <option [value]="g.id">{{ g.id }} · {{ g.memberIds.length }} members</option>
+              }
+            </select></label
+          >
+          <label
+            >Receipt total, including fees and discounts (₹)<input
+              name="total"
+              [(ngModel)]="total"
+              inputmode="decimal"
+              placeholder="e.g. 523.50"
+              required
+          /></label>
+          <label class="file-label"
+            >Receipt image<input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              [disabled]="busy()"
+              (change)="chooseReceipt($event)"
+          /></label>
+          <p class="fine-print">
+            Crop/redact addresses, phone numbers and unnecessary personal data first. Image metadata
+            is stripped locally. Private JPEG upload ≤180 KB; check the preview stays readable.
+          </p>
+          @if (upload()) {
+            <img
+              class="receipt-preview"
+              [src]="upload()"
+              alt="Local receipt preview before publishing"
+            />
+          }
+          @if (preview().length) {
+            <div class="allocation">
+              <strong>Calculated shares</strong>
+              @for (line of preview(); track line.id) {
+                <div>
+                  <span>{{ line.id === uid() ? 'You (host)' : 'Member ' + ($index + 1) }}</span
+                  ><b>{{ money(line.amount) }}</b>
+                </div>
+              }
+            </div>
+          }
+          <p class="fine-print">
+            The actual total is split in proportion to saved cart values. The host takes any
+            rounding remainder and pays their own share. This is not item-by-item receipt
+            reconciliation. Receipt, amounts and payee are frozen after publishing.
+          </p>
+          <label class="check-label"
+            ><input
+              type="checkbox"
+              name="receiptConfirmed"
+              [(ngModel)]="receiptConfirmed"
+              required
+            /><span
+              >I paid for this purchase, checked the total and readable receipt, and agree to freeze
+              this payee and these shares.</span
+            ></label
+          >
+          <button
+            class="hero-button compact-btn"
+            type="submit"
+            [disabled]="
+              busy() || !upload() || !upi.profile() || !preview().length || !receiptConfirmed
+            "
+          >
+            Publish receipt & payment requests
+          </button>
+        </form>
+      } @else {
+        <p class="muted-note">
+          No unbilled ordered pools. Existing shopping and pickup features remain in My orders.
+        </p>
+      }
+    </details>
+  </div>
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">RECEIPTS & REIMBURSEMENTS</p>
+      <h2>Your pool payments</h2>
+    </div>
+    <span class="manual-tag">All confirmations are manual</span>
+  </div>
+  @if (upi.loading()) {
+    <div class="upi-panel" role="status">Loading your private payment records…</div>
+  }
+  @for (b of upi.bills(); track b.id) {
+    <article class="upi-bill">
+      <header>
+        <div>
+          <span class="manual-tag">{{ b.hostId === uid() ? 'HOST VIEW' : 'MEMBER VIEW' }}</span>
+          <h2>{{ b.payeeName }}'s shared purchase</h2>
+          <p class="bill-id">{{ b.id }}</p>
+        </div>
+        <div class="bill-total">
+          <small>ACTUAL RECEIPT TOTAL</small><strong>{{ money(b.totalPaise) }}</strong
+          ><button class="text-button" (click)="showReceipt(b)" [disabled]="busy()">
+            View private receipt ↗
+          </button>
+        </div>
+      </header>
+      <p class="fine-print">
+        {{ date(b.createdAt) }} · Host-provided payee: <b>{{ b.upiId }}</b> · Proportional cart
+        allocation.
+      </p>
+      @if (b.hostId === uid()) {
+        <div class="host-share">
+          Your own purchase share: <strong>{{ money(b.memberAmounts[uid()]) }}</strong>. Members
+          reimburse you directly; there is no separate platform payout.
+        </div>
+      }
+      @if (b.hostId !== uid() && b.memberAmounts[uid()] === 0) {
+        <p>No reimbursement is due for your rounded share.</p>
+      }
+      @for (e of entries(b); track e.payerId) {
+        <section class="payment-row">
+          <div class="payment-row-title">
+            <div>
+              <h3>
+                {{ memberName(b, e.payerId) }}
+                <span
+                  class="payment-status"
+                  [class]="'payment-status status-' + e.status.toLowerCase()"
+                  >{{ labels[e.status] }}</span
+                >
+              </h3>
+              <p>
+                {{
+                  e.status === 'PAID'
+                    ? 'Host manually confirmed bank credit. Not independently verified.'
+                    : e.status === 'REFUNDED'
+                      ? 'Payer manually confirmed refund receipt. Not independently verified.'
+                      : 'No bank-verified confirmation is available.'
+                }}
+              </p>
+            </div>
+            <strong>{{ money(e.amountPaise) }}</strong>
+          </div>
+          @if (e.paymentReference) {
+            <p class="reference">
+              Payment bank reference: <b>{{ e.paymentReference }}</b>
+            </p>
+          }
+          @if (e.reviewNote) {
+            <p class="review-note">Latest note: {{ e.reviewNote }}</p>
+          }
+          @if (e.status === 'REFUND_PENDING' || e.status === 'REFUNDED') {
+            <div class="refund-box">
+              <strong>Full refund · {{ money(e.amountPaise) }}</strong>
+              <p>{{ e.refundReason }}</p>
+              @if (e.refundUpiId) {
+                <p>
+                  Payer-provided destination: {{ e.refundPayeeName }} · <b>{{ e.refundUpiId }}</b>
+                </p>
+              } @else {
+                <p>Waiting for the original payer to provide their refund UPI ID.</p>
+              }
+              @if (e.refundSent) {
+                <p>
+                  Host reports sending the refund. Bank reference: <b>{{ e.refundReference }}</b>.
+                  {{ e.status === 'REFUND_PENDING' ? 'Waiting for payer confirmation.' : '' }}
+                </p>
+              }
+            </div>
+          }
+          <div class="payment-actions">
+            @if (uid() === e.payerId) {
+              @if (e.status === 'PENDING' || e.status === 'REJECTED') {
+                <button class="hero-button compact-btn" [disabled]="busy()" (click)="showQr(b, e)">
+                  Pay {{ money(e.amountPaise) }} with UPI</button
+                ><button
+                  class="secondary-button"
+                  [disabled]="busy()"
+                  (click)="open(b, e, 'SUBMIT_PAYMENT')"
+                >
+                  Already paid? Submit reference
+                </button>
+              }
+              @if (e.status === 'REJECTED') {
+                <p class="fine-print">
+                  Check with the host before paying again. A rejected reference does not mean the
+                  bank reversed your transfer. The host can approve the original reference after
+                  checking.
+                </p>
+              }
+              @if (e.status === 'PAID') {
+                <button
+                  class="secondary-button"
+                  [disabled]="busy()"
+                  (click)="open(b, e, 'REQUEST_REFUND')"
+                >
+                  Request full refund
+                </button>
+              }
+              @if (e.status === 'REFUND_PENDING' && !e.refundUpiId) {
+                <button
+                  class="secondary-button"
+                  [disabled]="busy()"
+                  (click)="open(b, e, 'SET_REFUND_DESTINATION')"
+                >
+                  Set refund destination
+                </button>
+              }
+              @if (e.status === 'REFUND_PENDING' && e.refundSent) {
+                <button
+                  class="hero-button compact-btn"
+                  [disabled]="busy()"
+                  (click)="open(b, e, 'CONFIRM_REFUND')"
+                >
+                  Confirm refund reached my account
+                </button>
+              }
+            }
+            @if (uid() === e.hostId) {
+              @if (e.status === 'AWAITING_VERIFICATION' || e.status === 'REJECTED') {
+                <button
+                  class="hero-button compact-btn"
+                  [disabled]="busy()"
+                  (click)="open(b, e, 'APPROVE_PAYMENT')"
+                >
+                  Verify & approve manually
+                </button>
+              }
+              @if (e.status === 'AWAITING_VERIFICATION') {
+                <button
+                  class="secondary-button"
+                  [disabled]="busy()"
+                  (click)="open(b, e, 'REJECT_PAYMENT')"
+                >
+                  Reject with reason
+                </button>
+              }
+              @if (e.status === 'PAID') {
+                <button
+                  class="secondary-button"
+                  [disabled]="busy()"
+                  (click)="open(b, e, 'REQUEST_REFUND')"
+                >
+                  Start full refund
+                </button>
+              }
+              @if (e.status === 'REFUND_PENDING' && !e.refundSent) {
+                @if (e.refundUpiId) {
+                  <button
+                    class="hero-button compact-btn"
+                    [disabled]="busy()"
+                    (click)="showQr(b, e, true)"
+                  >
+                    Open refund UPI / QR</button
+                  ><button
+                    class="secondary-button"
+                    [disabled]="busy()"
+                    (click)="open(b, e, 'SEND_REFUND')"
+                  >
+                    Refund sent? Record bank reference
+                  </button>
+                }
+                <button
+                  class="text-button"
+                  [disabled]="busy()"
+                  (click)="open(b, e, 'CANCEL_REFUND')"
+                >
+                  Cancel unsent refund with reason
+                </button>
+              }
+            }
+            <button class="text-button" [disabled]="busy()" (click)="showHistory(b, e)">
+              Payment & refund history
+            </button>
+          </div>
+        </section>
+      }
+    </article>
+  } @empty {
+    @if (!upi.loading()) {
+      <div class="upi-panel empty-state">
+        <h2>No receipt-backed payment requests yet.</h2>
+        <p>
+          Join a pool and wait for the host to place the order and publish its receipt. No money is
+          collected when joining.
+        </p>
+        <a routerLink="/orders" class="secondary-button">View my orders →</a>
+      </div>
+    }
+  }
+  <p class="fine-print">
+    UPI app availability and prefilled-amount support depend on your device and bank. Google Pay,
+    PhonePe, Paytm and other compatible apps may offer a chooser or QR scan. If a link is blocked,
+    copy the payee UPI ID and exact amount. CartSync cannot validate ownership, prevent transfers
+    made outside the app, reverse a completed transfer or guarantee refunds. Use this only for the
+    approved four-member expense-sharing pilot.
+    <a routerLink="/privacy">Privacy & data controls</a>.
+  </p>
+</section>
+
+@if (qr(); as q) {
+  <div class="upi-overlay" role="dialog" aria-modal="true" aria-labelledby="upi-qr-title">
+    <section class="upi-dialog">
+      <button class="dialog-close" (click)="qr.set(null)" aria-label="Close UPI payment request">
+        ×
+      </button>
+      <p class="eyebrow">{{ q.refund ? 'RETURN MONEY TO THE PAYER' : 'PAY THE HOST DIRECTLY' }}</p>
+      <h2 id="upi-qr-title">{{ money(q.amount) }}</h2>
+      <img
+        class="upi-qr"
+        [src]="q.image"
+        alt="UPI QR with the displayed payee and exact amount"
+      /><strong>{{ q.name }}</strong>
+      <p class="selectable">{{ q.upiId }}</p>
+      <a class="hero-button compact-btn" [href]="q.href">Open compatible UPI app ↗</a>
+      <div class="payment-actions">
+        <button class="secondary-button" (click)="copy(q.upiId)">Copy UPI ID</button
+        ><button class="secondary-button" (click)="copy((q.amount / 100).toFixed(2))">
+          Copy amount</button
+        ><a class="text-button" [href]="q.image" download="cartsync-upi-qr.png">Download QR</a>
+      </div>
+      <p>
+        Check the beneficiary name and amount in your UPI app. If you cancel or no app opens, no
+        status changes here. Return and submit the bank reference only after an actual transfer.
+      </p>
+      <button class="secondary-button" (click)="qr.set(null)">Return to payment records</button>
+    </section>
+  </div>
+}
+@if (modal(); as m) {
+  <div class="upi-overlay" role="dialog" aria-modal="true" aria-labelledby="upi-action-title">
+    <section class="upi-dialog">
+      <button
+        class="dialog-close"
+        [disabled]="busy()"
+        (click)="modal.set(null)"
+        aria-label="Close payment action"
+      >
+        ×
+      </button>
+      <p class="eyebrow">MANUAL RECORD · REAL MONEY</p>
+      <h2 id="upi-action-title">{{ m.title }}</h2>
+      <p>{{ money(m.entry.amountPaise) }} · {{ memberName(m.bill, m.entry.payerId) }}</p>
+      <form (ngSubmit)="submit()">
+        @if (needsReference()) {
+          <label
+            >12-digit bank UPI reference (RRN/UTR)<input
+              name="reference"
+              [(ngModel)]="reference"
+              inputmode="numeric"
+              pattern="[0-9]{12}"
+              minlength="12"
+              maxlength="12"
+              autocomplete="off"
+              required
+          /></label>
+          <p class="fine-print">
+            Find this in the completed bank/UPI transaction details. A reference is a claim, not
+            proof of payment. Each reference can be recorded only once across this pilot.
+          </p>
+        }
+        @if (needsDestination()) {
+          <label
+            >Your refund UPI ID<input
+              name="refundUpiId"
+              [(ngModel)]="refundUpiId"
+              maxlength="165"
+              required /></label
+          ><label
+            >Your payee name<input
+              name="refundName"
+              [(ngModel)]="refundName"
+              maxlength="80"
+              required
+          /></label>
+          <p class="fine-print">
+            Only you can set this destination. It is frozen once saved. Ask the host to cancel an
+            unsent refund request if you made a mistake.
+          </p>
+        }
+        @if (m.action === 'APPROVE_PAYMENT') {
+          <p>
+            Check your own bank statement for <strong>{{ money(m.entry.amountPaise) }}</strong> and
+            reference <strong>{{ m.entry.paymentReference }}</strong>. A screenshot or typed
+            reference alone is insufficient.
+          </p>
+        }
+        @if (m.action === 'SEND_REFUND') {
+          <p>
+            Record this only after transferring to
+            <strong>{{ m.entry.refundPayeeName }} · {{ m.entry.refundUpiId }}</strong
+            >. Opening a link does not send or confirm a refund.
+          </p>
+        }
+        @if (m.action === 'CONFIRM_REFUND') {
+          <p>
+            Check your bank account for the returned amount. Host-supplied reference:
+            <strong>{{ m.entry.refundReference }}</strong>.
+          </p>
+        }
+        <label
+          >{{ needsNote() ? 'Reason (required)' : 'Optional note'
+          }}<textarea
+            name="note"
+            [(ngModel)]="note"
+            maxlength="240"
+            [required]="needsNote()"
+            rows="3"
+          ></textarea>
+        </label>
+        @if (needsAttest()) {
+          <label class="check-label"
+            ><input type="checkbox" name="attest" [(ngModel)]="attest" required /><span
+              >I checked the relevant bank transaction or refund destination myself. I understand
+              this record is manually confirmed, not independently bank-verified.</span
+            ></label
+          >
+        }
+        @if (message()) {
+          <p class="upi-feedback" role="status">{{ message() }}</p>
+        }
+        <button class="hero-button compact-btn" type="submit" [disabled]="busy()">
+          {{ busy() ? 'Saving…' : 'Save manual record' }}
+        </button>
+      </form>
+    </section>
+  </div>
+}
+@if (receipt()) {
+  <div class="upi-overlay" role="dialog" aria-modal="true" aria-label="Private purchase receipt">
+    <section class="upi-dialog receipt-dialog">
+      <button class="dialog-close" (click)="receipt.set('')" aria-label="Close receipt">×</button>
+      <h2>Private purchase receipt</h2>
+      <p>Host-uploaded; not independently verified. Shared only with this pool's members.</p>
+      <img class="full-receipt" [src]="receipt()" alt="Host-uploaded purchase receipt" /><button
+        class="secondary-button"
+        (click)="receipt.set('')"
+      >
+        Close receipt
+      </button>
+    </section>
+  </div>
+}
+@if (history(); as events) {
+  <div
+    class="upi-overlay"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Payment and refund audit history"
+  >
+    <section class="upi-dialog">
+      <button class="dialog-close" (click)="history.set(null)" aria-label="Close history">×</button>
+      <p class="eyebrow">APPEND-ONLY AUDIT HISTORY</p>
+      <h2>{{ historyTitle() }}</h2>
+      <p>Actions are member/host attestations, not bank verification.</p>
+      <ol class="audit-list">
+        @for (e of events; track e.id) {
+          <li>
+            <strong>{{ e.action.replaceAll('_', ' ') }}</strong
+            ><span>{{ labels[$any(e.from)] }} → {{ labels[$any(e.to)] }}</span
+            ><small
+              >{{ date(e.at) }} · {{ e.actorId === uid() ? 'You' : 'Other party' }} · revision
+              {{ e.revision }}</small
+            >
+            @if (e.reference) {
+              <p>Bank reference: {{ e.reference }}</p>
+            }
+            @if (e.note) {
+              <p>{{ e.note }}</p>
+            }
+          </li>
+        } @empty {
+          <li>Payment request created. No transfers have been claimed yet.</li>
+        }
+      </ol>
+      <button class="secondary-button" (click)="history.set(null)">Close history</button>
+    </section>
+  </div>
+}

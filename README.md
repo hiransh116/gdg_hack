@@ -1,8 +1,8 @@
 # CartSync
 
-CartSync is a campus-first collaborative shopping prototype. Students can explore a shared catalogue, build a cart, and discover nearby public pickup pools. The current web experience uses illustrative catalogue, pool, fee, and price data and does not place real orders or take payments.
+CartSync is a campus-first collaborative shopping pilot with a reference catalogue, carts and pickup pools. It does not place retailer orders. After the host purchases and publishes a receipt, members can reimburse the host with real direct UPI transfers and manually reconcile payments/refunds.
 
-The hosted pilot now requires one of four privately approved Google accounts and protects exact custom pickup points. See [privacy/security](docs/privacy-security.md). A server-side Razorpay integration is included under `payments/`, with live collection disabled pending merchant/Route approval, provider testing and trusted backend deployment. See the [activation and release checklist](docs/payments-setup.md) for KYC, secrets, Firebase, webhooks, refunds and host-transfer setup.
+The hosted pilot requires one of four privately approved Google accounts and protects exact custom pickup points. See [privacy/security](docs/privacy-security.md) and the [direct UPI pilot guide](docs/direct-upi-pilot.md). Payment links and locally generated QR codes prefill the host's ID and exact share. Confirmations are explicitly manual. Firebase stays on Spark with billing disabled. The historical Razorpay backend in `payments/` is inactive and not deployed.
 
 ## Web app
 

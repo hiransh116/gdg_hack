@@ -74,8 +74,8 @@ export class CartSyncStore {
   readonly notifications = signal<AppNotification[]>([
     {
       id: 'welcome',
-      title: 'Demo mode active',
-      detail: 'Reference catalog and shared pool planning. Live payments are not activated.',
+      title: 'Private pilot',
+      detail: 'Reference catalog and shared pools. Direct UPI reimbursement uses real money; confirmations are manual.',
       time: 'Just now',
       read: false,
     },
@@ -451,7 +451,7 @@ export class CartSyncStore {
   async leavePool(poolId: string): Promise<boolean> {
     const ok = await this.perform('leavePool', { poolId }, 'Left pickup pool');
     if (ok) {
-      this.pushNotification('Left pool', 'Your cart is unlocked. No payment was collected.');
+      this.pushNotification('Left pool', 'Your cart is unlocked. Joining a pool does not collect money.');
     }
     return ok;
   }

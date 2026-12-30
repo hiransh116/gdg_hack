@@ -13,5 +13,3 @@ export const firebaseEmulators = { auth: false, firestore: false, functions: fal
 
 // Public site key; never put reCAPTCHA secrets or debug tokens here.
 export const appCheckSiteKey = '6LeSbVQuAAAAAH_RTIOgW5uciMKhrY56FI5fq-ql';
-// Keep blank until the trusted HTTPS payment API and worker pass test-mode acceptance.
-export const paymentsApiUrl = '';

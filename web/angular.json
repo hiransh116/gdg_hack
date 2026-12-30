@@ -22,7 +22,9 @@
           "builder": "@angular/build:application",
           "options": {
             "allowedCommonJsDependencies": [
-              "leaflet"
+              "leaflet",
+              "qrcode",
+              "dijkstrajs"
             ],
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
