@@ -26,3 +26,25 @@ test('incomplete, untrusted and mismatched variants are rejected', () => {
   const existing = [{ ...row, id:'bl-123', pack:'1 l' }];
   assert.equal(mergeRegionalCatalog(existing, snapshot([row])).report.skipped, 1);
 });
+
+test('department aliases retain useful subcategories without replacing existing IDs', () => {
+  const existing = [{ ...row, id:'bl-123', category:'Cold Drinks & Juices', available:false }];
+  const result = mergeRegionalCatalog(existing, snapshot([{ ...row, category:'Drinks & Juices', subcategory:'Fruit Juices' }]));
+  assert.equal(result.catalog[0].id, 'bl-123');
+  assert.equal(result.catalog[0].category, 'Drinks & Juices');
+  assert.equal(result.catalog[0].subcategory, 'Fruit Juices');
+  assert.equal(result.catalog[0].available, false);
+  assert.equal(result.report.added, 0);
+});
+
+test('the expanded catalog has real images and useful depth in every department', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const catalog = JSON.parse(await readFile(new URL('../data/catalog-reference.json', import.meta.url), 'utf8'));
+  const snapshot = JSON.parse(await readFile(new URL('../data/catalog-expanded-136027-snapshot.json', import.meta.url), 'utf8'));
+  const counts = {};
+  for (const item of catalog) counts[item.category] = (counts[item.category] ?? 0) + 1;
+  assert.ok(catalog.length >= 2700);
+  assert.ok(Object.keys(counts).length >= 25);
+  assert.ok(Object.values(counts).every(count => count >= 15));
+  assert.equal(mergeRegionalCatalog(catalog, snapshot).report.added, 0);
+});

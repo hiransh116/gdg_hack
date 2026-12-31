@@ -116,6 +116,30 @@ describe('App', () => {
     expect(root.querySelectorAll('.department-grid button').length).toBe(2);
   });
 
+  it('filters subcategories, searches their names, and resets the selection between departments', async () => {
+    const fixture = TestBed.createComponent(App); mockAccount.user.set({ uid:'test' });
+    mockAccount.catalog.set([
+      { id:'a', name:'Everyday Blend', pack:'100 g', category:'Tea', subcategory:'Green Tea', pricePaise:1000 },
+      { id:'b', name:'Morning Blend', pack:'100 g', category:'Tea', subcategory:'Black Tea', pricePaise:1000 },
+      { id:'c', name:'Notebook', pack:'1 pc', category:'Stationery', subcategory:'Notebooks', pricePaise:1000 },
+      { id:'in-old', name:'Old sample', pack:'1 pc', category:'Samples', priceType:'demo', emoji:'☕', pricePaise:1000 },
+    ]);
+    await TestBed.inject(Router).navigateByUrl('/discover'); await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('.product-card').length).toBe(3);
+    const tea = [...root.querySelectorAll<HTMLButtonElement>('.category-chip')].find(b => b.textContent?.includes('Tea'))!;
+    tea.click(); await fixture.whenStable();
+    const subcategory = root.querySelector<HTMLSelectElement>('select[aria-label="Product subcategory"]')!;
+    subcategory.value = 'Green Tea'; subcategory.dispatchEvent(new Event('change')); await fixture.whenStable();
+    expect(root.querySelectorAll('.product-card').length).toBe(1);
+    expect(root.querySelector('.product-card')?.textContent).toContain('Everyday Blend');
+    [...root.querySelectorAll<HTMLButtonElement>('.category-chip')].find(b => b.textContent?.includes('Stationery'))!.click(); await fixture.whenStable();
+    expect(root.querySelector<HTMLSelectElement>('select[aria-label="Product subcategory"]')?.value).toBe('');
+    expect(root.querySelector('.product-card')?.textContent).toContain('Notebook');
+    TestBed.inject(CartSyncStore).account.savedCart.set({ 'in-old': 1 }); await fixture.whenStable();
+    expect(root.querySelector('.category-row')?.textContent).toContain('Samples');
+  });
+
   it('lets a signed-in shopper browse photos, paginate and search by pack', async () => {
     const fixture = TestBed.createComponent(App);
     const router = TestBed.inject(Router);

@@ -8,6 +8,7 @@ export interface CatalogItem {
   pricePaise: number;
   mrpPaise?: number;
   category: string;
+  subcategory?: string;
   emoji?: string;
   color?: string;
   note?: string;

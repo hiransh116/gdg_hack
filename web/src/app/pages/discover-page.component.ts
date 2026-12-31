@@ -81,7 +81,7 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
     </section>
 
     <section class="category-directory" aria-label="Shop by department">
-      <div class="directory-heading"><div><p class="eyebrow">Everyday, and a little more</p><h2>Shop by department</h2></div><button (click)="filterCategory('All items')">See all {{ store.products().length }} products →</button></div>
+      <div class="directory-heading"><div><p class="eyebrow">Everyday, and a little more</p><h2>Shop by department</h2></div><button (click)="filterCategory('All items')">See all {{ browseProducts().length }} products →</button></div>
       <div class="department-grid">
         @for (category of departments(); track category.name) {
           <button [class.active]="selectedCategory() === category.name" (click)="filterCategory(category.name)">
@@ -129,6 +129,14 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
 
         <div class="catalog-toolbar">
           <span>{{ filteredProducts().length }} products · page {{ currentPage() }} of {{ pageCount() }}</span>
+          @if (selectedCategory() !== 'All items' && subcategories().length > 0) {
+            <label>Browse
+              <select aria-label="Product subcategory" [value]="selectedSubcategory()" (change)="selectedSubcategory.set($any($event.target).value); resultPage.set(1)">
+                <option value="">All in this department</option>
+                @for (name of subcategories(); track name) { <option [value]="name">{{ name }}</option> }
+              </select>
+            </label>
+          }
           <label>Stock
             <select aria-label="Filter availability" [value]="stockFilter()" (change)="stockFilter.set($any($event.target).value); resultPage.set(1)">
               <option value="all">All products</option><option value="available">Recently observed in stock</option>
@@ -237,7 +245,7 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
               <span>⌕</span>
               <h3>No essentials found</h3>
               <p>Try another search or category.</p>
-              <button (click)="query.set(''); selectedCategory.set('All items')">Clear filters</button>
+              <button (click)="search(''); filterCategory('All items'); stockFilter.set('all')">Clear filters</button>
             </div>
           }
         </div>
@@ -368,6 +376,7 @@ export class DiscoverPageComponent {
   readonly maxLines = MAX_CART_LINES;
 
   readonly selectedCategory = signal<string>('All items');
+  readonly selectedSubcategory = signal('');
   readonly query = signal('');
   readonly sort = signal('featured');
   readonly resultPage = signal(1);
@@ -376,20 +385,25 @@ export class DiscoverPageComponent {
   readonly pinError = signal('');
   readonly pageSize = signal(24);
   readonly failedImages = signal<Set<string>>(new Set());
+  readonly browseProducts = computed(() => this.store.products().filter(p =>
+    p.imageUrl || this.store.quantity(p.id) > 0 || (!p.id.startsWith('in-') && p.priceType !== 'demo' && !p.emoji),
+  ));
+  readonly subcategories = computed(() => [...new Set(this.browseProducts()
+    .filter(p => p.category === this.selectedCategory()).map(p => p.subcategory).filter((name): name is string => Boolean(name)))].sort());
 
   readonly categories = computed(() => {
     const counts = new Map<string, number>();
-    for (const p of this.store.products()) {
+    for (const p of this.browseProducts()) {
       if (p.category) counts.set(p.category, (counts.get(p.category) ?? 0) + 1);
     }
     return [
-      { name: 'All items', count: this.store.products().length },
+      { name: 'All items', count: this.browseProducts().length },
       ...Array.from(counts.entries()).map(([name, count]) => ({ name, count })),
     ];
   });
 
   readonly departments = computed(() => this.categories().slice(1).sort((a, b) => a.name.localeCompare(b.name)).map(category => ({
-    ...category, imageUrl: this.store.products().find(p => p.category === category.name && p.imageUrl)?.imageUrl,
+    ...category, imageUrl: this.browseProducts().find(p => p.category === category.name && p.imageUrl)?.imageUrl,
   })));
 
   applyPincode(): void {
@@ -407,13 +421,14 @@ export class DiscoverPageComponent {
 
   readonly filteredProducts = computed(() => {
     const term = this.query().trim().toLowerCase();
-    const matches = this.store.products().filter((product) => {
+    const matches = this.browseProducts().filter((product) => {
       if (this.stockFilter() !== 'all' && this.store.availability(product) !== this.stockFilter()) return false;
+      if (this.selectedSubcategory() && product.subcategory !== this.selectedSubcategory()) return false;
       const categoryMatch =
         this.selectedCategory() === 'All items' || product.category === this.selectedCategory();
       const textMatch =
         !term ||
-        `${product.name} ${product.brand} ${product.category} ${product.pack}`
+        `${product.name} ${product.brand} ${product.category} ${product.subcategory ?? ''} ${product.pack}`
           .toLowerCase()
           .includes(term);
       return categoryMatch && textMatch;
@@ -455,6 +470,7 @@ export class DiscoverPageComponent {
 
   filterCategory(category: string): void {
     this.selectedCategory.set(category);
+    this.selectedSubcategory.set('');
     this.resultPage.set(1);
   }
 

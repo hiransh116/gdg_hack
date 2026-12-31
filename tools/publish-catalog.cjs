@@ -53,7 +53,7 @@ async function main() {
   for (let offset = 0; offset < products.length; offset += 400) {
     const chunk = products.slice(offset, offset + 400);
     const snapshots = await db.getAll(...chunk.map(p => db.doc(`catalog/${p.id}`)));
-    if (snapshots.some((s,i) => ['imageUrl','pricePaise','name','pack','category'].some(key => s.data()?.[key] !== chunk[i][key])
+    if (snapshots.some((s,i) => ['imageUrl','pricePaise','name','pack','category','subcategory'].some(key => s.data()?.[key] !== chunk[i][key])
       || Object.entries(chunk[i].regionalStock ?? {}).some(([pin, observation]) =>
         ['status','observedAt','sourceUrl'].some(key => s.data()?.regionalStock?.[pin]?.[key] !== observation[key])))) throw new Error('Published data did not match.');
   }
