@@ -37,6 +37,7 @@ export class App implements OnInit, OnDestroy {
   private readonly router = inject(Router);
 
   readonly showNotifications = signal(false);
+  readonly showProfile = signal(false);
 
   // Theme preference: 'auto' (time-based) or manual 'light' / 'dark'
   readonly themeMode = signal<'auto' | 'light' | 'dark'>(this.readSavedThemeMode());
@@ -120,6 +121,15 @@ export class App implements OnInit, OnDestroy {
   toggleNotifications(): void {
     const next = !this.showNotifications();
     this.showNotifications.set(next);
-    if (next) this.store.markAllNotificationsRead();
+    if (next) {
+      this.showProfile.set(false);
+      this.store.markAllNotificationsRead();
+    }
+  }
+
+  toggleProfile(): void {
+    const next = !this.showProfile();
+    this.showProfile.set(next);
+    if (next) this.showNotifications.set(false);
   }
 }

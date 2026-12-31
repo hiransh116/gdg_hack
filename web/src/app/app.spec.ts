@@ -297,4 +297,19 @@ describe('App', () => {
       expect.objectContaining({ requestId: poolId }),
     );
   });
+
+  it('opens profile details popover when clicking the profile avatar', async () => {
+    const fixture = TestBed.createComponent(App);
+    mockAccount.user.set({ uid: 'u-1', displayName: 'Anagh Sharma', email: 'anagh@example.com' });
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+
+    const avatarBtn = root.querySelector<HTMLButtonElement>('button[aria-label="Profile details"]')!;
+    avatarBtn.click();
+    await fixture.whenStable();
+
+    const popover = root.querySelector('.profile-popover');
+    expect(popover?.textContent).toContain('Anagh Sharma');
+    expect(popover?.textContent).toContain('anagh@example.com');
+  });
 });
