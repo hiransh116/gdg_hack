@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { AccountService } from '../account.service';
 import { firebaseEmulators } from '../firebase.config';
+import { catalogAvailability } from '../models/catalog-availability';
 import {
   AppNotification,
   CatalogItem,
@@ -67,6 +68,10 @@ export class CartSyncStore {
   readonly gpsCoords = signal<{ lat: number; lng: number } | null>(null);
   readonly gpsStatus = signal<'idle' | 'granted' | 'denied'>('idle');
   readonly maxWalkM = signal(1000);
+  readonly deliveryPincode = signal('136027');
+  availability(product: CatalogItem) {
+    return catalogAvailability(product, this.deliveryPincode(), this.now());
+  }
   readonly maxWaitMinutes = signal(30);
   readonly locationLookupBusy = signal(false);
 
@@ -273,7 +278,8 @@ export class CartSyncStore {
   }
 
   async addProduct(productId: string): Promise<void> {
-    if (this.productMap().get(productId)?.available === false) {
+    const product = this.productMap().get(productId);
+    if (product && this.availability(product) === 'unavailable') {
       this.account.error.set('This product is unavailable. You can remove it from your cart.');
       return;
     }

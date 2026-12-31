@@ -16,6 +16,7 @@ export interface CatalogItem {
   priceType?: string;
   merchantId?: string;
   available?: boolean;
+  regionalStock?: Record<string, { status: 'available' | 'unavailable'; observedAt: string; sourceUrl: string }>;
 }
 
 export interface PickupPoint {

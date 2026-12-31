@@ -3,7 +3,9 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../',import.meta.url));
-const catalog = JSON.parse(await readFile(resolve(root,'data/catalog-reference.json'),'utf8'));
+const regionalOnly = process.argv.includes('--regional');
+const catalog = JSON.parse(await readFile(resolve(root,'data/catalog-reference.json'),'utf8'))
+  .filter(p => !regionalOnly || p.regionalStock?.['136027']);
 let cursor = 0;
 const failed = [];
 async function check(product) {
@@ -26,6 +28,6 @@ await Promise.all(Array.from({length:4},async()=>{
   while(cursor < catalog.length) { const item=catalog[cursor++]; await check(item); }
 }));
 const report={checkedAt:new Date().toISOString(),checked:catalog.length,passed:catalog.length-failed.length,failed};
-await writeFile(resolve(root,'data/catalog-image-report.json'),JSON.stringify(report,null,2)+'\n');
+await writeFile(resolve(root,regionalOnly ? 'data/catalog-regional-image-report.json' : 'data/catalog-image-report.json'),JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify(report,null,2));
 if(failed.length)process.exitCode=1;

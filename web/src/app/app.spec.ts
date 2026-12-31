@@ -77,6 +77,45 @@ describe('App', () => {
     expect(compiled.querySelector('.auth-card button')?.textContent).toContain('Continue with Google');
   });
 
+  it('shows location-specific sold-out products and permits removal, while a different PIN is unverified', async () => {
+    const fixture = TestBed.createComponent(App);
+    const store = TestBed.inject(CartSyncStore);
+    mockAccount.user.set({ uid: 'test' });
+    mockAccount.catalog.set([{ id: 'milk', name: 'Milk', pack: '500 ml', pricePaise: 3500, category: 'Dairy',
+      regionalStock: { '136027': { status: 'unavailable', observedAt: new Date(Date.now() - 1000).toISOString(), sourceUrl: 'https://blinkit.com' } } }]);
+    await TestBed.inject(Router).navigateByUrl('/discover'); await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('.product-card')?.textContent).toContain('Not available at this location · 136027');
+    expect(root.querySelector<HTMLButtonElement>('button[aria-label="Add Milk"]')?.disabled).toBe(true);
+    await store.addProduct('milk'); expect(mockAccount.call).not.toHaveBeenCalled();
+    const pin = root.querySelector<HTMLInputElement>('#delivery-pin')!;
+    pin.value = '110001'; pin.dispatchEvent(new Event('input'));
+    root.querySelector<HTMLFormElement>('.delivery-area form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+    expect(store.deliveryPincode()).toBe('110001');
+    expect(root.querySelector('.product-card')?.textContent).toContain('Availability not verified · 110001');
+    expect(root.querySelector<HTMLButtonElement>('button[aria-label="Add Milk"]')?.disabled).toBe(false);
+    pin.value = '000000'; pin.dispatchEvent(new Event('input'));
+    root.querySelector<HTMLFormElement>('.delivery-area form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable(); expect(store.deliveryPincode()).toBe('110001');
+    expect(root.querySelector('.delivery-area [role="alert"]')?.textContent).toContain('six-digit');
+    expect(root.querySelector('.catalog-footer a[href="/privacy"]')).toBeTruthy();
+    root.querySelector<HTMLAnchorElement>('.footer-categories a')!.click(); await fixture.whenStable();
+    expect(root.querySelector('.category-chip.selected')?.textContent).toContain('Dairy');
+  });
+
+  it('surfaces multiple departments before repeating products from a large category', async () => {
+    const fixture = TestBed.createComponent(App); mockAccount.user.set({ uid: 'test' });
+    mockAccount.catalog.set([
+      ...Array.from({ length: 30 }, (_, i) => ({ id: `snack-${i}`, name: `A snack ${i}`, pack: '100 g', category: 'Snacks', pricePaise: 1000 })),
+      { id: 'soap', name: 'Z soap', pack: '100 g', category: 'Bath & Body', pricePaise: 2000 },
+    ]);
+    await TestBed.inject(Router).navigateByUrl('/discover'); await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('.product-card')[1].textContent).toContain('Z soap');
+    expect(root.querySelectorAll('.department-grid button').length).toBe(2);
+  });
+
   it('lets a signed-in shopper browse photos, paginate and search by pack', async () => {
     const fixture = TestBed.createComponent(App);
     const router = TestBed.inject(Router);

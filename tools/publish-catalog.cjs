@@ -39,14 +39,23 @@ async function main() {
   initializeApp({ credential: applicationDefault(), projectId });
   const db = getFirestore();
   for (let offset = 0; offset < products.length; offset += 400) {
+    const chunk = products.slice(offset, offset + 400);
+    const existing = await db.getAll(...chunk.map(p => db.doc(`catalog/${p.id}`)));
     const batch = db.batch();
-    for (const { id, ...data } of products.slice(offset, offset + 400)) batch.set(db.doc(`catalog/${id}`), data, { merge: true });
+    for (const [index, product] of chunk.entries()) {
+      const { id, ...data } = product;
+      // A catalog refresh must not undo an administrator's sold-out flag.
+      if (existing[index].exists) delete data.available;
+      batch.set(db.doc(`catalog/${id}`), data, { merge: true });
+    }
     await batch.commit();
   }
   for (let offset = 0; offset < products.length; offset += 400) {
     const chunk = products.slice(offset, offset + 400);
     const snapshots = await db.getAll(...chunk.map(p => db.doc(`catalog/${p.id}`)));
-    if (snapshots.some((s,i) => ['imageUrl','pricePaise','name','pack','category'].some(key => s.data()?.[key] !== chunk[i][key]))) throw new Error('Published data did not match.');
+    if (snapshots.some((s,i) => ['imageUrl','pricePaise','name','pack','category'].some(key => s.data()?.[key] !== chunk[i][key])
+      || Object.entries(chunk[i].regionalStock ?? {}).some(([pin, observation]) =>
+        ['status','observedAt','sourceUrl'].some(key => s.data()?.regionalStock?.[pin]?.[key] !== observation[key])))) throw new Error('Published data did not match.');
   }
   console.log(`Published and verified ${products.length} reference products in ${new Set(products.map(p => p.category)).size} categories.`);
 }
