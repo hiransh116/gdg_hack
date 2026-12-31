@@ -8,18 +8,26 @@ import { AssistantProposalLine, MAX_CART_LINES, formatRupees } from '../models/c
   imports: [RouterLink],
   template: `
     <section class="subpage">
-      <div class="subpage-intro">
-        <p class="eyebrow">CATALOGUE-GROUNDED AI ASSISTANT</p>
-        <h1>Smart cart builder <span>✳</span></h1>
-        <p>Describe what you need (English, Hinglish, or a pasted shopping list). Every proposed item is validated against the live catalog before you confirm.</p>
+      <div class="subpage-intro subpage-hero-card assistant-hero">
+        <div class="eyebrow-pill">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
+          GEMINI AI · CATALOGUE-GROUNDED ASSISTANT
+        </div>
+        <h1>Smart cart builder</h1>
+        <p>Describe what you need in English or Hinglish, or upload a handwritten list / cart screenshot. Every item is matched to CartSync's reference catalogue.</p>
       </div>
 
       <div class="cart-grid">
-        <section class="cart-panel">
+        <section class="cart-panel assistant-main-panel">
           <label class="assistant-label">
-            <span>What are you shopping for?</span>
+            <span class="assistant-label-row">
+              <span>What are you shopping for today?</span>
+              <small>{{ prompt().length }}/1000</small>
+            </span>
             <textarea
+              class="assistant-textarea"
               rows="4"
+              maxlength="1000"
               aria-label="Shopping request"
               placeholder="e.g., 2 milk, 1 whole wheat bread, coffee and bananas under ₹350"
               [value]="prompt()"
@@ -29,26 +37,31 @@ import { AssistantProposalLine, MAX_CART_LINES, formatRupees } from '../models/c
 
           <div class="assistant-presets">
             <button type="button" class="category-chip" (click)="usePreset('2 milk, 1 bread and bananas')">
-              Breakfast essentials
+              🍳 Breakfast essentials
             </button>
             <button type="button" class="category-chip" (click)="usePreset('coffee and chips for late night study')">
-              Late-night study
+              ☕ Late-night study
             </button>
             <button type="button" class="category-chip" (click)="usePreset('2 doodh, 1 chai or coffee, face wash')">
-              Hinglish list
+              🇮🇳 Hinglish list
             </button>
           </div>
 
-          <div class="assistant-actions">
+          <div class="assistant-actions-grid">
             <button
-              class="hero-button compact-btn"
+              class="hero-button compact-btn assistant-submit-btn"
               [disabled]="!prompt().trim() || aiBusy()"
               (click)="proposeCart()"
             >
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>
               {{ aiBusy() ? 'Thinking…' : 'Build grounded proposal' }}
             </button>
-            <label class="secondary-button upload-btn">
-              <span>📷 Upload list / screenshot</span>
+            <label class="upload-drop-card">
+              <span class="upload-icon-badge">📷</span>
+              <span>
+                <strong>Upload list or screenshot</strong>
+                <small>JPG, PNG or WebP · up to 4 MB</small>
+              </span>
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
@@ -122,13 +135,14 @@ import { AssistantProposalLine, MAX_CART_LINES, formatRupees } from '../models/c
           }
         </section>
 
-        <aside class="cart-summary-panel">
-          <h2>Safety & Grounding Rules</h2>
-          <ul class="safety-list">
-            <li>Only valid catalog IDs from the active store can be added.</li>
-            <li>Prices always come from Firestore reference catalog, never from AI text.</li>
-            <li>Nothing is added to your cart until you explicitly confirm.</li>
-            <li>Shared demo carts support up to {{ maxLines }} distinct products.</li>
+        <aside class="cart-summary-panel assistant-side-card">
+          <div class="eyebrow-pill"><span>🛡</span> SAFETY &amp; GROUNDING</div>
+          <h2>Grounded in your catalogue</h2>
+          <ul class="safety-checklist">
+            <li><span>✓</span><div><strong>Valid catalog IDs only</strong><small>Never invents missing SKUs.</small></div></li>
+            <li><span>✓</span><div><strong>Reference prices</strong><small>Read from the catalogue, never AI text. Confirm final prices with the retailer.</small></div></li>
+            <li><span>✓</span><div><strong>Explicit confirmation</strong><small>Nothing enters your cart unapproved.</small></div></li>
+            <li><span>✓</span><div><strong>Up to {{ maxLines }} lines per cart</strong><small>Matches shared pool security rules.</small></div></li>
           </ul>
           <a class="secondary-button full-width" routerLink="/cart">Go to your cart →</a>
         </aside>
