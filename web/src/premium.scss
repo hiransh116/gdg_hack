@@ -1,0 +1,52 @@
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap');
+
+.app-shell {
+  --bg: #f6f7f6; --surface: #fff; --ink: #14201b; --muted: #5d6963;
+  --line: #e1e5e2; --brand: #123c2e; --on-brand: #fff; --brass: #a8874a;
+  font-family: 'Instrument Sans', 'Segoe UI', sans-serif;
+  background: var(--bg); color: var(--ink);
+
+  &.dark-theme {
+    --bg: #101512; --surface: #171e1a; --ink: #edf1ee; --muted: #9ca9a2;
+    --line: #2a342f; --brand: #cfe3d7; --on-brand: #10251c; --brass: #c7a86b;
+  }
+
+  h1, h2, h3 { font-weight: 600; letter-spacing: -0.022em; line-height: 1.18; }
+
+  .sidebar, .topbar { background: var(--surface); border-color: var(--line); box-shadow: none; }
+  .nav-item { border-radius: 8px; color: var(--muted); font-weight: 500; }
+  .nav-item:hover { color: var(--ink); background: var(--bg); }
+  .nav-item.active { color: var(--ink); background: var(--bg); box-shadow: inset 3px 0 var(--brass); }
+
+  .auth-card, .pool-card, .product-card, .cart-panel, .cart-summary-panel,
+  .pool-panel, .stats-strip, .upi-panel, .upi-dialog, .empty-state, .campus-picker, .search-box {
+    background: var(--surface); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 12px; box-shadow: none;
+  }
+  .product-card:hover, .pool-card:hover { transform: none; border-color: var(--brass); }
+  .product-card:hover .product-photo { transform: none; }
+  .product-art { background: #fff; }
+
+  .hero-banner { background: #123c2e; color: #fff; border-radius: 16px; border: 0; box-shadow: none; }
+  .hero-banner h2, .hero-banner p { color: #fff; }
+  .hero-art, .hero-scribble { display: none; }
+  .hero-banner .hero-button { background: #fff; color: #123c2e; }
+
+  .hero-button, .secondary-button, .join-button, .add-button {
+    border-radius: 8px; font-weight: 600; box-shadow: none; letter-spacing: 0;
+  }
+  .hero-button, .join-button { background: var(--brand); color: var(--on-brand); border: 1px solid var(--brand); }
+  .secondary-button, .add-button { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .secondary-button:hover:not(:disabled), .add-button:hover:not(:disabled) { border-color: var(--ink); }
+
+  .category-chip { border-radius: 8px; border: 1px solid var(--line); box-shadow: none; }
+  .eyebrow { text-transform: none; letter-spacing: 0; color: var(--muted); font-weight: 500; }
+  p, .subheading, .fine-print { line-height: 1.6; }
+  .subheading, .muted-note, .fine-print { color: var(--muted); }
+
+  .auth-overlay { background: var(--bg); }
+  .auth-card { padding: 48px 40px; text-align: left; border-top: 3px solid var(--brass); }
+  .auth-card .hero-button { width: 100%; justify-content: center; }
+}
+
+@media (prefers-reduced-motion: reduce) { .app-shell * { transition: none !important; animation: none !important; } }

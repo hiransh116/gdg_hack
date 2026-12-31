@@ -9,10 +9,9 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
   template: `
     <section class="welcome-row">
       <div>
-        <p class="eyebrow"><span>✳</span> HYPERLOCAL GROUP SHOPPING ACROSS INDIA</p>
+        <p class="eyebrow">Group shopping across India</p>
         <h1>
           Welcome, {{ store.account.user()?.displayName?.split(' ')?.[0] || 'friend' }}
-          <span class="wave">✌</span>
         </h1>
         <p class="subheading">Combine everyday orders anywhere in India and pick up together.</p>
       </div>
@@ -27,10 +26,10 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
 
     <section class="hero-banner">
       <div class="hero-copy">
-        <div class="hero-kicker"><span class="sparkle">✳</span> THE NEIGHBOURHOOD PICKUP CLUB</div>
+        <div class="hero-kicker">Neighbourhood pickup</div>
         <h2>Your list.<br />Their list. <em>One trip.</em></h2>
         <p>Join a nearby order in your city, split the delivery, and meet at a public pickup spot.</p>
-        <a class="hero-button" routerLink="/pools">Find your people <span>↗</span></a>
+        <a class="hero-button" routerLink="/pools">Find your people</a>
       </div>
       <div class="hero-art" aria-hidden="true"></div>
     </section>
@@ -65,13 +64,13 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
           <strong>Cart locked to active pool ({{ active.state }})</strong>
           <small>Complete or leave your pool at {{ store.pickupLabel(active.pickupPointId) }} before editing items.</small>
         </div>
-        <a class="hero-button compact-btn" [routerLink]="['/groups', active.id]">View pool ↗</a>
+        <a class="hero-button compact-btn" [routerLink]="['/groups', active.id]">View pool</a>
       </div>
     }
 
     <section class="section-heading shop-heading">
       <div>
-        <p class="eyebrow">THE GOOD STUFF</p>
+        <p class="eyebrow">Catalogue</p>
         <h2>Pick your essentials <span>↘</span></h2>
       </div>
       <label class="search-box">

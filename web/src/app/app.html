@@ -55,13 +55,13 @@
     <a class="campus-picker" routerLink="/pools" title="Change your area, pin, or radius">
       <span class="campus-icon">⌖</span>
       <span>
-        <small>YOUR AREA · {{ store.maxWalkM() }} m</small>
+        <small>Your area, {{ store.maxWalkM() }} m</small>
         <strong>{{ store.areaDisplayLabel() }}</strong>
       </span>
       <span class="chevron">⌄</span>
     </a>
 
-    <p class="nav-label">MENU</p>
+    <p class="nav-label">Menu</p>
     <nav class="nav-list">
       <a class="nav-item" routerLink="/discover" routerLinkActive="active" ariaCurrentWhenActive="page">
         <span class="nav-icon">⌕</span><span>Discover</span>
