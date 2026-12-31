@@ -1,11 +1,16 @@
 <section class="subpage upi-page">
-  <div class="subpage-intro">
-    <p class="eyebrow">PRIVATE PILOT · DIRECT UPI</p>
+  <div class="subpage-intro subpage-hero-card upi-hero">
+    <div class="eyebrow-pill"><span>◈</span> PRIVATE PILOT · DIRECT UPI SETTLEMENT</div>
     <h1>Settle up, simply.</h1>
     <p>
       Real money goes directly between members and the host. CartSync records manual confirmations;
       it does not hold funds or verify bank transactions.
     </p>
+    <div class="upi-stats-row">
+      <span class="upi-stat-pill"><b>{{ upi.bills().length }}</b> bill(s)</span>
+      <span class="upi-stat-pill"><b>{{ available().length }}</b> pool(s) ready to bill</span>
+      <span class="upi-stat-pill">{{ upi.profile()?.upiId ? 'UPI saved ✓' : 'Set UPI ID below' }}</span>
+    </div>
   </div>
   <div class="upi-notice">
     <strong>Pay after the purchase.</strong> Review the receipt, recipient and exact amount before
