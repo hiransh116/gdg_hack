@@ -1,6 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..700&display=swap');
 
-.app-shell {
+/* Both theme states must override the legacy component theme selectors. */
+body :is(.app-shell, .app-shell.dark-theme) {
   --bg: #f6f7f6; --surface: #fff; --ink: #14201b; --muted: #5d6963;
   --line: #e1e5e2; --brand: #123c2e; --on-brand: #fff; --brass: #a8874a;
   font-family: 'Instrument Sans', 'Segoe UI', sans-serif;
@@ -50,3 +52,40 @@
 }
 
 @media (prefers-reduced-motion: reduce) { .app-shell * { transition: none !important; animation: none !important; } }
+
+/* Richer pass */
+body :is(.app-shell, .app-shell.dark-theme) {
+  --deep: #0b2a20; --gold: #d9b36c; --lift: 0 18px 40px -24px rgba(11, 42, 32, .45);
+
+  h1, h2, h3, .brand { font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif; }
+  h1 { font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.035em; }
+
+  .sidebar { background: var(--deep); border: 0; color: #fff; }
+  .sidebar .brand, .sidebar .brand span, .sidebar .nav-label { color: #fff; }
+  .sidebar .nav-item { color: #b7cbc1; }
+  .sidebar .nav-item:hover { color: #fff; background: rgba(255,255,255,.06); }
+  .sidebar .nav-item.active { color: var(--gold); background: rgba(217,179,108,.12); box-shadow: inset 3px 0 var(--gold); }
+  .sidebar .nav-count { color: var(--gold); background: rgba(217,179,108,.14); }
+  .sidebar .profile-row small, .sidebar .more-button { color: #b7cbc1; }
+  .sidebar .profile-row a { color: inherit; }
+  .sidebar .campus-picker, .sidebar .sidebar-note { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.12); color: #fff; }
+  .sidebar .campus-picker *, .sidebar .sidebar-note * { color: inherit; }
+
+  /* Rings stand for the walking radius around a pickup point */
+  .hero-banner {
+    padding-block: clamp(36px, 6vw, 72px); box-shadow: var(--lift);
+    background:
+      repeating-radial-gradient(circle at 88% 50%, transparent 0 46px, rgba(217,179,108,.22) 47px 48px),
+      linear-gradient(115deg, #0b2a20 40%, #175440);
+  }
+  .hero-banner h2 { font-family: 'Bricolage Grotesque', 'Instrument Sans', sans-serif; font-size: clamp(2rem, 4.5vw, 3.4rem); }
+  .hero-banner .hero-button { background: var(--gold); border-color: var(--gold); color: var(--deep); padding: 14px 26px; }
+
+  .product-card, .pool-card, .stats-strip, .cart-summary-panel, .auth-card { box-shadow: var(--lift); border-radius: 16px; }
+  .product-card:hover, .pool-card:hover { border-color: var(--gold); box-shadow: 0 24px 48px -22px rgba(11,42,32,.55); }
+  .product-info h3 { font-family: 'Instrument Sans', sans-serif; letter-spacing: -0.01em; }
+  .product-price { font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .category-chip.active, .category-chip[aria-pressed='true'] { background: var(--deep); color: #fff; border-color: var(--deep); }
+
+  .auth-overlay { background: radial-gradient(circle at 50% 30%, #175440, #07180f 75%); }
+}
