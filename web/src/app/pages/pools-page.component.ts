@@ -9,9 +9,9 @@ import { formatRupees } from '../models/cartsync.models';
   imports: [RouterLink, NearbyMapComponent],
   template: `
     <section class="subpage">
-      <div class="subpage-intro">
-        <p class="eyebrow">PAN-INDIA HYPERLOCAL DISCOVERY</p>
-        <h1>Nearby pickup pools <span>✳</span></h1>
+      <div class="subpage-intro subpage-hero-card">
+        <div class="eyebrow-pill">PAN-INDIA HYPERLOCAL DISCOVERY</div>
+        <h1>Nearby pickup pools</h1>
         <p>Select any city or neighbourhood in India, use live GPS, or enter your locality/pincode to discover or host nearby pools.</p>
       </div>
 

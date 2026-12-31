@@ -348,7 +348,11 @@ import { MAX_CART_LINES, formatRupees } from '../models/cartsync.models';
         </div>
 
         <div class="pickup-tip">
-          <span class="tip-icon">✳</span>
+          <span class="tip-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>
+            </svg>
+          </span>
           <div>
             <strong>Need help building a cart?</strong>
             <p>Ask the grounded Gemini Cart Assistant or paste your shopping list.</p>

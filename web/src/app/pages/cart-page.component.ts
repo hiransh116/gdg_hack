@@ -13,9 +13,9 @@ import {
   imports: [RouterLink],
   template: `
     <section class="subpage">
-      <div class="subpage-intro">
-        <p class="eyebrow">CART & POOL QUOTE</p>
-        <h1>Your shopping cart <span>✳</span></h1>
+      <div class="subpage-intro subpage-hero-card">
+        <div class="eyebrow-pill">CART &amp; POOL QUOTE</div>
+        <h1>Your shopping cart</h1>
         <p>Review items, check reference totals against the demo pool threshold, and join or host a pickup pool.</p>
       </div>
 
@@ -30,8 +30,14 @@ import {
       }
 
       @if (store.cartItems().length === 0) {
-        <div class="order-empty">
-          <span class="order-empty-icon">▱</span>
+        <div class="order-empty rich-empty">
+          <div class="empty-badge-ring" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+              <line x1="3" y1="6" x2="21" y2="6"/>
+              <path d="M16 10a4 4 0 0 1-8 0"/>
+            </svg>
+          </div>
           <h2>Your cart is empty.</h2>
           <p>Browse the reference catalog or use the AI Cart Assistant to build your list.</p>
           <div class="empty-actions">

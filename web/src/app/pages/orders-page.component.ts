@@ -19,23 +19,31 @@ interface ExtractedInvoiceDraft {
   imports: [RouterLink],
   template: `
     <section class="subpage orders-page">
-      <div class="subpage-intro">
-        <p class="eyebrow">GROUP ORDERS, PICKUP QR/PIN &amp; HOST DASHBOARD</p>
+      <div class="subpage-intro subpage-hero-card">
+        <div class="eyebrow-pill"><span>▤</span> GROUP ORDERS · PICKUP QR/PIN · HOST DASHBOARD</div>
         @if (selectedOrderId()) {
           <h1>Pool order details <span>↗</span></h1>
           <p><a class="inline-link" routerLink="/orders">← Back to all my orders</a></p>
         } @else {
           <h1>My orders <span>↗</span></h1>
-          <p>Track group status, inspect merged shopping lists, verify pickups with QR/PIN, and reconcile receipts.</p>
+          <p>Track group status in real time, inspect merged shopping lists, verify pickups with QR/PIN, and reconcile receipts.</p>
         }
       </div>
 
       @if (displayedOrders().length === 0) {
-        <div class="order-empty">
-          <span class="order-empty-icon">▤</span>
-          <h2>Your next pickup starts here.</h2>
-          <p>You haven’t joined a pickup pool yet. Add items to your cart and join or host a nearby pool.</p>
-          <a class="hero-button" routerLink="/pools">Browse nearby pools ↗</a>
+        <div class="order-empty rich-empty">
+          <div class="empty-badge-ring">▤</div>
+          <h2>Your next group pickup starts here</h2>
+          <p>You haven’t joined a pickup pool yet. Combine small orders with people nearby to split delivery fees.</p>
+          <div class="empty-steps-row">
+            <span><b>1</b> Add items to cart</span>
+            <span><b>2</b> Join or host a nearby pool</span>
+            <span><b>3</b> Verify pickup with QR / PIN</span>
+          </div>
+          <div class="empty-actions">
+            <a class="hero-button" routerLink="/pools">Browse nearby pools ↗</a>
+            <a class="secondary-button" routerLink="/assistant">Build cart with AI →</a>
+          </div>
         </div>
       } @else {
         <div class="joined-orders">
@@ -60,10 +68,10 @@ interface ExtractedInvoiceDraft {
               </div>
 
               <div class="lifecycle-steps" aria-label="Order progress">
-                <span [class.active]="stepIndex(order.state) >= 0">1. Open</span>
-                <span [class.active]="stepIndex(order.state) >= 1">2. Ordered</span>
-                <span [class.active]="stepIndex(order.state) >= 2">3. Ready</span>
-                <span [class.active]="stepIndex(order.state) >= 3">4. Completed</span>
+                <span [class.active]="stepIndex(order.state) >= 0"><i>1</i> Open</span>
+                <span [class.active]="stepIndex(order.state) >= 1"><i>2</i> Ordered</span>
+                <span [class.active]="stepIndex(order.state) >= 2"><i>3</i> Ready</span>
+                <span [class.active]="stepIndex(order.state) >= 3"><i>4</i> Completed</span>
               </div>
               @if(order.state !== 'OPEN' && order.state !== 'CANCELLED') {
                 <p><a class="secondary-button" routerLink="/wallet">Receipt & direct UPI reimbursements →</a></p>
